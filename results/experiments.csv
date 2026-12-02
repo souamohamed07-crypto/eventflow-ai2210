@@ -1,0 +1,20 @@
+run_id,date,model,features,settings,val_logloss_all,val_logloss_testlike,test_logloss,notes
+20261202T200352406424Z,2026-12-02T20:03:52.406424+00:00,eda,training descriptive statistics,seed=2210; no model,,,,EDA regenerated; final test-label frequency summary only; runtime=6.80s
+20261202T200353717232Z,2026-12-02T20:03:53.717232+00:00,uniform,none,1/14,2.639057329615257,2.639057329615259,,Local validation; preprocessing fitted on train only
+20261202T200353717578Z,2026-12-02T20:03:53.717578+00:00,transition,previous event,"alpha=10.0; grid=[0.01, 0.1, 1.0, 10.0, 100.0]",1.8386288067958172,1.7386085167188419,,Local validation; preprocessing fitted on train only
+20261202T200353717863Z,2026-12-02T20:03:53.717863+00:00,logistic,template current row,template; max_iter=400,1.7907218431182297,1.695995526094253,,Local validation; preprocessing fitted on train only
+20261202T200407356330Z,2026-12-02T20:04:07.356330+00:00,uniform,none,1/14,2.639057329615257,2.639057329615259,2.6390573296152584,Final sanity check; refit on all training sequences
+20261202T200407356652Z,2026-12-02T20:04:07.356652+00:00,transition,previous event,"alpha=10.0; grid=[0.01, 0.1, 1.0, 10.0, 100.0]",1.8386288067958172,1.7386085167188419,1.8071429892207123,Final sanity check; refit on all training sequences
+20261202T200407356952Z,2026-12-02T20:04:07.356952+00:00,logistic,template current row,template; max_iter=400,1.7907218431182297,1.695995526094253,1.752498765095547,Final sanity check; refit on all training sequences
+20261202T200519474834Z,2026-12-02T20:05:19.474834+00:00,transition,previous event,alpha=0.01,1.838633401450731,1.7384183105609228,,Smoothing candidate; selection uses VAL-ALL only
+20261202T200519478695Z,2026-12-02T20:05:19.478695+00:00,transition,previous event,alpha=0.1,1.8386333056839432,1.7384200014425468,,Smoothing candidate; selection uses VAL-ALL only
+20261202T200519482313Z,2026-12-02T20:05:19.482313+00:00,transition,previous event,alpha=1.0,1.8386324037246347,1.7384369333543037,,Smoothing candidate; selection uses VAL-ALL only
+20261202T200519485861Z,2026-12-02T20:05:19.485861+00:00,transition,previous event,alpha=10.0,1.8386288067958172,1.7386085167188419,,Smoothing candidate; selection uses VAL-ALL only
+20261202T200519489389Z,2026-12-02T20:05:19.489389+00:00,transition,previous event,alpha=100.0,1.83902557580496,1.740513239130298,,Smoothing candidate; selection uses VAL-ALL only
+20261202T200522353578Z,2026-12-02T20:05:22.353578+00:00,eda,training descriptive statistics,seed=2210; no model,,,,EDA regenerated; final test-label frequency summary only; runtime=5.66s
+20261202T200531069425Z,2026-12-02T20:05:31.069425+00:00,uniform,none,1/14,2.639057329615257,2.639057329615259,,Local validation; preprocessing fitted on train only
+20261202T200531069733Z,2026-12-02T20:05:31.069733+00:00,transition,previous event,"alpha=10.0; grid=[0.01, 0.1, 1.0, 10.0, 100.0]",1.8386288067958172,1.7386085167188419,,Local validation; preprocessing fitted on train only
+20261202T200531070011Z,2026-12-02T20:05:31.070011+00:00,logistic,template current row,template; max_iter=400,1.7907218431182297,1.695995526094253,,Local validation; preprocessing fitted on train only
+20261202T200544747034Z,2026-12-02T20:05:44.747034+00:00,uniform,none,1/14,2.639057329615257,2.639057329615259,2.6390573296152584,Final sanity check; refit on all training sequences
+20261202T200544747403Z,2026-12-02T20:05:44.747403+00:00,transition,previous event,"alpha=10.0; grid=[0.01, 0.1, 1.0, 10.0, 100.0]",1.8386288067958172,1.7386085167188419,1.8071429892207123,Final sanity check; refit on all training sequences
+20261202T200544747664Z,2026-12-02T20:05:44.747664+00:00,logistic,template current row,template; max_iter=400,1.7907218431182297,1.695995526094253,1.752498765095547,Final sanity check; refit on all training sequences
