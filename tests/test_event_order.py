@@ -7,13 +7,13 @@ from eventflow.data import next_event_examples
 from eventflow.split import testlike_examples as select_cuts
 
 
-@pytest.mark.parametrize('k', [1, 3, 5, 10, 20])
+@pytest.mark.parametrize('k', [1, 3, 5, 10, 20, 30, 50, 100])
 def test_event_only_frame_excludes_every_other_column(k):
     events = pd.DataFrame({
-        'sequence_id': ['x'] * 25 + ['y'] * 25,
-        'event_index': list(range(25)) * 2,
-        'event_type': list('ABCDE' * 10),
-        'timestamp': range(50), 'severity': 2, 'load_reading': 0.5,
+        'sequence_id': ['x'] * 125 + ['y'] * 125,
+        'event_index': list(range(125)) * 2,
+        'event_type': list('ABCDE' * 50),
+        'timestamp': range(250), 'severity': 2, 'load_reading': 0.5,
         'subsystem': 's', 'shift_code': 'a', 'operator_group': 'g',
         'device_family': 'd', 'firmware_channel': 'f',
         'count_20_A': 10, 'gap_1': 1,
@@ -26,7 +26,7 @@ def test_event_only_frame_excludes_every_other_column(k):
     assert features.index.equals(examples.index)
     pd.testing.assert_frame_equal(examples, original)
     cuts = pd.DataFrame([(seq, length) for seq in ('x', 'y')
-                         for length in (1, 3, 23)],
+                         for length in (1, 3, 23, 101, 124)],
                         columns=['sequence_id', 'prefix_length'])
     selected = select_cuts(examples[['sequence_id', 'target']].join(features), cuts)
     for _, row in selected.iterrows():
