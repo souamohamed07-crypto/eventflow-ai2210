@@ -41,7 +41,7 @@ def next_event_examples(events):
     return frame.dropna(subset=['target']).reset_index(drop=True)
 
 
-def loss(target, probabilities):
+def _checked_probabilities(target, probabilities):
     probabilities = np.asarray(probabilities)
     if probabilities.shape != (len(target), len(CLASSES)):
         raise ValueError('Expected one probability per fixed class and example')
@@ -49,7 +49,18 @@ def loss(target, probabilities):
         raise ValueError('Probabilities must be finite and nonnegative')
     if not np.allclose(probabilities.sum(axis=1), 1):
         raise ValueError('Probability rows must sum to one')
-    return log_loss(target, probabilities, labels=list(CLASSES))
+    return probabilities
+
+
+def loss(target, probabilities):
+    return log_loss(target, _checked_probabilities(target, probabilities), labels=list(CLASSES))
+
+
+def accuracy(target, probabilities):
+    """Top-1 accuracy; probability columns must follow the fixed CLASSES order."""
+    probabilities = _checked_probabilities(target, probabilities)
+    predicted = np.asarray(CLASSES)[probabilities.argmax(axis=1)]
+    return float(np.mean(predicted == np.asarray(target)))
 
 
 def evaluate_on_test(predictors=None):

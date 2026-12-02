@@ -49,3 +49,38 @@ def add_recent_counts(frame, n):
     counts = (cumulative - before).astype(int)
     counts.columns = [f'count_{n}_{event}' for event in CLASSES]
     return frame.join(counts.reindex(frame.index))
+
+
+def add_recent_gaps(frame):
+    """Use the last 20 per-event gaps, including this row's incoming gap.
+
+    Missing gaps at machine starts are ignored by the rolling mean and max.
+    Values retain the numeric timestamp's original unit.
+    """
+    if frame.duplicated(['sequence_id', 'event_index']).any():
+        raise ValueError('Event order must be unique within each machine')
+    ordered = frame.sort_values(['sequence_id', 'event_index'])
+    gaps = ordered.groupby('sequence_id').timestamp.diff()
+    rolling = gaps.groupby(ordered.sequence_id).rolling(20, min_periods=1)
+    result = frame.copy()
+    result['gap_1'] = gaps.reindex(frame.index)
+    result['gap_mean_20'] = rolling.mean().droplevel(0).reindex(frame.index)
+    result['gap_max_20'] = rolling.max().droplevel(0).reindex(frame.index)
+    return result
+
+
+def add_time_since(frame):
+    """Time since each class's latest observed occurrence, including this row."""
+    if frame.duplicated(['sequence_id', 'event_index']).any():
+        raise ValueError('Event order must be unique within each machine')
+    ordered = frame.sort_values(['sequence_id', 'event_index'])
+    if not ordered.event_type.isin(CLASSES).all():
+        raise ValueError('Unknown event class')
+    result = frame.copy()
+    # Loop over the fixed classes, never over rows. Forward fill is causal and
+    # resets at machine boundaries; unseen classes remain NaN.
+    for event in CLASSES:
+        observed = ordered.timestamp.where(ordered.event_type == event)
+        latest = observed.groupby(ordered.sequence_id).ffill()
+        result[f'time_since_{event}'] = (ordered.timestamp - latest).reindex(frame.index)
+    return result

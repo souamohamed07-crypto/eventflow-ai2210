@@ -19,7 +19,8 @@ from eventflow.split import load_or_create_splits, testlike_examples
 CATEGORICAL = ['event_type', 'subsystem', 'shift_code', 'operator_group',
                'device_family', 'firmware_channel']
 FIELDS = ['run_id', 'date', 'model', 'features', 'settings', 'val_logloss_all',
-          'val_logloss_testlike', 'test_logloss', 'notes']
+          'val_logloss_testlike', 'test_logloss', 'notes',
+          'val_acc_all', 'val_acc_testlike']
 
 
 def uniform(frame):
@@ -62,15 +63,16 @@ def logistic_probabilities(model, frame):
     return model.predict_proba(frame)[:, order]
 
 
-def append_run(model, features, settings, scores, test_score='', notes=''):
+def append_run(model, features, settings, scores, test_score='', notes='',
+               accuracies=('', '')):
     path = ROOT / 'results' / 'experiments.csv'
     path.parent.mkdir(exist_ok=True)
     now = datetime.now(timezone.utc)
     row = dict(zip(FIELDS, [now.strftime('%Y%m%dT%H%M%S%fZ'), now.isoformat(),
-        model, features, settings, *scores, test_score, notes]))
+        model, features, settings, *scores, test_score, notes, *accuracies]))
     exists = path.exists() and path.stat().st_size > 0
     with path.open('a', newline='') as stream:
-        writer = csv.DictWriter(stream, fieldnames=FIELDS)
+        writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator='\n')
         if not exists:
             writer.writeheader()
         writer.writerow(row)
