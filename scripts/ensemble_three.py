@@ -29,6 +29,10 @@ CHECKPOINTS = {
         'transformer': 'transformer_k30_events+gap+sensors+categories+timesince_d128_ff256_ep50.pt',
     },
 }
+for family in ('gru', 'transformer'):
+    CHECKPOINTS[f'b016-{family}'] = {
+        **CHECKPOINTS['baseline'], family: CHECKPOINTS['b016'][family],
+    }
 
 
 def tree_features(frame, imputer):
@@ -53,6 +57,22 @@ def tree_predictions(fit, cases, cut_rows):
     probabilities = {split: logistic_probabilities(model, frame) for split, frame in x_other.items()}
     probabilities['val_testlike'] = probabilities['val_all'][cut_rows]
     return probabilities
+
+
+def saved_tree_predictions(directory, targets):
+    """Reuse the fixed inner-train tree predictions when swapping deep checkpoints."""
+    paths = [directory / f'{split}_targets.npy' for split in SPLITS]
+    paths.extend(directory / f'tree_{split}.npy' for split in SPLITS)
+    if not all(path.exists() for path in paths):
+        return None
+    predictions = {}
+    for split in SPLITS:
+        original = np.load(directory / f'{split}_targets.npy', allow_pickle=False)
+        if not np.array_equal(original, targets[split]):
+            raise ValueError('Saved tree rows do not match the new validation cases')
+        predictions[split] = np.load(directory / f'tree_{split}.npy', allow_pickle=False)
+        validate_predictions(predictions[split], targets[split])
+    return predictions
 
 
 def grid():
@@ -105,7 +125,7 @@ def evaluate(models, targets, deep_version):
         f'The correlation of their per-example log losses is **{correlation:.6f}**.',
         'All scores are validation results. The held-out test CSVs were not used.',
     ])
-    report = ROOT / 'reports' / ('ensemble3.md' if deep_version == 'baseline' else 'ensemble3_b016.md')
+    report = ROOT / 'reports' / ('ensemble3.md' if deep_version == 'baseline' else f'ensemble3_{deep_version}.md')
     report.write_text(text + '\n')
     for label, tree_w, gru_w, tf_w, inner_loss, val, cut in rows[-2:]:
         append_run('tree_deep_probability_ensemble', label,
@@ -129,10 +149,15 @@ def main():
     examples = next_event_examples(events)
     cuts = pd.read_csv(splits / 'testlike_cuts.csv')
     cases, cut_rows = comparison_splits(examples, inner_ids, val_ids, cuts)
-    tree = tree_predictions(examples[examples.sequence_id.isin(fit_ids)], cases, cut_rows)
     paths = {family: ROOT / 'models' / name for family, name in CHECKPOINTS[args.deep_version].items()}
     directory = ROOT / 'predictions' / f'ensemble3_{args.deep_version}'
     models, targets = write_predictions(directory, paths, cases, cut_rows)
+    baseline_tree = ROOT / 'predictions' / 'ensemble3_baseline'
+    tree = saved_tree_predictions(baseline_tree, targets) if args.deep_version != 'baseline' else None
+    if tree is None:
+        tree = tree_predictions(examples[examples.sequence_id.isin(fit_ids)], cases, cut_rows)
+    else:
+        print('Reusing the checked fixed-split T2 tree probabilities', flush=True)
     for split, probabilities in tree.items():
         validate_predictions(probabilities, targets[split])
         np.save(directory / f'tree_{split}.npy', probabilities, allow_pickle=False)

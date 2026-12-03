@@ -2,19 +2,23 @@
 import numpy as np
 import pandas as pd
 
-from .data import READINGS
+from .data import CLASSES, READINGS
+from .features import add_time_since
 from .impute import SensorImputer
 
 CATEGORIES = ['subsystem', 'shift_code', 'operator_group', 'device_family', 'firmware_channel']
 SENSORS = ['severity', *READINGS]
+TIME_SINCE = [f'time_since_{event}' for event in CLASSES]
+NEVER_SEEN = [f'never_seen_{event}' for event in CLASSES]
+INPUTS = ('events', 'gap', 'sensors', 'categories', 'timesince')
 
 
 def parse_inputs(value):
     """Use a fixed order so equivalent command lines share an output name."""
     selected = {part.strip() for part in value.split(',')}
-    if not selected or not selected <= {'events', 'gap', 'sensors', 'categories'}:
-        raise ValueError('inputs must be a comma list of events, gap, sensors, categories')
-    return tuple(name for name in ('events', 'gap', 'sensors', 'categories')
+    if not selected or not selected <= set(INPUTS):
+        raise ValueError('inputs must be a comma list of ' + ', '.join(INPUTS))
+    return tuple(name for name in INPUTS
                  if name == 'events' or name in selected)
 
 
@@ -23,6 +27,8 @@ class StepFeatures:
         self.inputs = tuple(inputs)
         self.numeric_columns = (['gap'] if 'gap' in inputs else []) + (
             SENSORS if 'sensors' in inputs else [])
+        if 'timesince' in inputs:
+            self.numeric_columns.extend(TIME_SINCE + NEVER_SEEN)
         self.category_columns = CATEGORIES if 'categories' in inputs else []
 
     def _numeric(self, frame):
@@ -37,6 +43,16 @@ class StepFeatures:
         if 'sensors' in self.inputs:
             filled, _ = self.imputer.transform(frame, 'C')
             columns.append(filled[SENSORS].to_numpy(dtype=np.float64))
+        if 'timesince' in self.inputs:
+            # B-005's forward fill resets at machine boundaries and includes this row.
+            history = frame[['sequence_id', 'event_index', 'timestamp', 'event_type']]
+            if history.timestamp.isna().any():
+                raise ValueError('Time-since inputs require observed timestamps')
+            elapsed = add_time_since(history)[TIME_SINCE]
+            if (elapsed < 0).any().any():
+                raise ValueError('Timestamps must not decrease within a machine')
+            unseen = elapsed.isna().to_numpy(dtype=np.float64)
+            columns.extend((np.log1p(elapsed.fillna(0).to_numpy()), unseen))
         return np.concatenate(columns, axis=1) if columns else np.empty((len(frame), 0))
 
     def fit(self, train):
