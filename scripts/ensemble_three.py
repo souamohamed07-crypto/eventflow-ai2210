@@ -50,7 +50,7 @@ def tree_predictions(fit, cases, cut_rows, *, settings=SETTINGS):
     categorical = x_fit.columns[:30].tolist() + CATEGORIES
     for frame in x_other.values():
         fit_categories(x_fit, frame, categorical)
-    print(f'Fitting T2 trees on {fit.sequence_id.nunique()} inner-train machines and {len(fit):,} rows',
+    print(f'Fitting T2 trees on {fit.sequence_id.nunique()} fit machines and {len(fit):,} rows',
           flush=True)
     model = HistGradientBoostingClassifier(**settings).fit(x_fit, fit.target)
     print('Tree fit complete', flush=True)
