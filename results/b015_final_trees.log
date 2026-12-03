@@ -1,0 +1,8 @@
+Start T0: Last 30 events; 30 columns
+Finished T0: val-all=1.567182, val-testlike=1.492513, acc-all=0.496240, acc-testlike=0.527081; fit=485.87s
+T0 loss difference from B-008: -0.000000
+Start T1: T0 plus causal time features; 47 columns
+Finished T1: val-all=1.536894, val-testlike=1.459645, acc-all=0.501858, acc-testlike=0.536842; fit=605.10s
+Start T2: T1 plus 22 current-row features; 69 columns
+Finished T2: val-all=1.526387, val-testlike=1.448089, acc-all=0.506172, acc-testlike=0.533206; fit=805.08s
+Runtime: 1971.58s
