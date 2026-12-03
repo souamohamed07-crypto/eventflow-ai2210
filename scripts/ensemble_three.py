@@ -42,7 +42,7 @@ def tree_features(frame, imputer):
     return events.join(timing).join(current[ROW_COLUMNS])
 
 
-def tree_predictions(fit, cases, cut_rows):
+def tree_predictions(fit, cases, cut_rows, *, settings=SETTINGS):
     # Fit preprocessing and boosting on the same inner-train machines as the deep models.
     imputer = SensorImputer(READINGS).fit(fit)
     x_fit = tree_features(fit, imputer)
@@ -52,7 +52,7 @@ def tree_predictions(fit, cases, cut_rows):
         fit_categories(x_fit, frame, categorical)
     print(f'Fitting T2 trees on {fit.sequence_id.nunique()} inner-train machines and {len(fit):,} rows',
           flush=True)
-    model = HistGradientBoostingClassifier(**SETTINGS).fit(x_fit, fit.target)
+    model = HistGradientBoostingClassifier(**settings).fit(x_fit, fit.target)
     print('Tree fit complete', flush=True)
     probabilities = {split: logistic_probabilities(model, frame) for split, frame in x_other.items()}
     probabilities['val_testlike'] = probabilities['val_all'][cut_rows]
