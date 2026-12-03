@@ -1,5 +1,6 @@
 """Train a Transformer with selectable per-step inputs with a machine-level inner stopping split."""
 import argparse
+import math
 import random
 from pathlib import Path
 import sys
@@ -97,10 +98,22 @@ def main():
     parser.add_argument('--inputs', default='events', help='Comma list: events, gap, sensors, categories')
     parser.add_argument('--k', type=int, default=30)
     parser.add_argument('--max-epochs', type=int, default=15)
+    parser.add_argument('--d-model', type=int, default=64)
+    parser.add_argument('--layers', type=int, default=2)
+    parser.add_argument('--heads', type=int, default=4)
+    parser.add_argument('--ff', type=int, default=128)
+    parser.add_argument('--dropout', type=float, default=0.1)
+    parser.add_argument('--lr', type=float, default=5e-4)
     parser.add_argument('--smoke', action='store_true', help='Subset, one epoch, separate outputs, logged as smoke')
     args = parser.parse_args()
     if args.k < 1 or not 1 <= args.max_epochs <= 60:
         parser.error('k must be positive and max-epochs must be between 1 and 60')
+    if min(args.d_model, args.layers, args.heads, args.ff) < 1:
+        parser.error('model dimensions and layer count must be positive')
+    if args.d_model % args.heads:
+        parser.error('--d-model must be divisible by --heads')
+    if not 0 <= args.dropout < 1 or not math.isfinite(args.lr) or args.lr <= 0:
+        parser.error('dropout must be in [0, 1) and learning rate must be finite and positive')
     try:
         inputs = parse_inputs(args.inputs)
     except ValueError as error:
@@ -124,7 +137,20 @@ def main():
         if not (ROOT / 'splits' / name).exists():
             raise ValueError('Restore the saved GRU inner split before running')
     fit_ids, inner_ids = inner_split(train_ids)
-    suffix = f'_{input_name}' + ('_smoke' if args.smoke else '')
+    # Include changed settings in the artifact names so sweeps keep each result.
+    settings_for_name = (
+        ('d', args.d_model, parser.get_default('d_model')),
+        ('l', args.layers, parser.get_default('layers')),
+        ('heads', args.heads, parser.get_default('heads')),
+        ('ff', args.ff, parser.get_default('ff')),
+        ('drop', args.dropout, parser.get_default('dropout')),
+        ('lr', args.lr, parser.get_default('lr')),
+        ('ep', args.max_epochs, parser.get_default('max_epochs')),
+    )
+    suffix = f'_{input_name}' + ''.join(
+        f'_{tag}{value}' for tag, value, default in settings_for_name if value != default)
+    if args.smoke:
+        suffix += '_smoke'
     max_epochs = 1 if args.smoke else args.max_epochs
     if args.smoke:
         rng = np.random.default_rng(SEED)
@@ -150,10 +176,12 @@ def main():
     # Count both architectures before constructing the seeded training model.
     gru_parameters = sum(p.numel() for p in EventGRU(**model_options).parameters() if p.requires_grad)
     torch.manual_seed(SEED)
-    model = EventTransformer(args.k, **model_options).to(device)
+    architecture = dict(d_model=args.d_model, layers=args.layers,
+                        heads=args.heads, ff=args.ff, dropout=args.dropout)
+    model = EventTransformer(args.k, **model_options, **architecture).to(device)
     transformer_parameters = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f'Trainable parameters: GRU={gru_parameters}, Transformer={transformer_parameters}', flush=True)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=5e-4, weight_decay=0.01)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     best_loss = float('inf')
     stale = 0
     rows = []
@@ -167,7 +195,7 @@ def main():
         rows.append(dict(epoch=epoch, inner_train_loss=train_loss, inner_val_loss=val_loss,
                          seconds=elapsed, device=str(device)))
         pd.DataFrame(rows).to_csv(log_path, index=False)
-        print(f'Epoch {epoch}: inner-train={train_loss:.6f}, inner-val={val_loss:.6f}, '
+        print(f'Epoch {epoch}: inner-train={train_loss:.6f}, inner-val loss={val_loss:.6f}, '
               f'time={elapsed:.2f}s', flush=True)
         if val_loss < best_loss:
             best_loss, best_epoch, stale = val_loss, epoch, 0
@@ -179,9 +207,10 @@ def main():
         if stale >= 2:
             break
     model.load_state_dict(best_weights)
-    settings = dict(inputs=input_name, model_options=model_options, k=args.k, embedding=64, heads=4, feedforward=128, layers=2,
-                    dropout=.1, norm_first=True, batch_size=1024,
-                    optimizer='AdamW', lr=5e-4, weight_decay=.01, gradient_clip=1.0,
+    settings = dict(inputs=input_name, model_options=model_options, architecture=architecture,
+                    k=args.k, embedding=args.d_model, heads=args.heads,
+                    feedforward=args.ff, layers=args.layers, dropout=args.dropout, norm_first=True, batch_size=1024,
+                    optimizer='AdamW', lr=args.lr, weight_decay=.01, gradient_clip=1.0,
                     gru_parameters=gru_parameters, transformer_parameters=transformer_parameters,
                     seed=SEED, inner_fraction=.15,
                     patience=2, max_epochs=max_epochs, epochs_used=len(rows),
@@ -200,7 +229,7 @@ def main():
     accuracies = (accuracy(val.target, probabilities), accuracy(testlike.target, prefix_probabilities))
     append_run('transformer', f'last {args.k} events; inputs={input_name}', str(settings),
                scores, accuracies=accuracies,
-               notes='B-011; inner-machine early stopping; no test evaluation' +
+               notes='B-012; inner-machine early stopping; no test evaluation' +
                      ('; SMOKE pipeline check only' if args.smoke else ''))
     write_report(args.k, suffix, device, pd.DataFrame(rows), best_epoch, scores, accuracies, settings)
     print(f'Best epoch: {best_epoch}; VAL-ALL loss={scores[0]:.6f}, accuracy={accuracies[0]:.6f}; '

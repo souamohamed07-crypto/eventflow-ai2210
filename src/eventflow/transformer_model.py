@@ -4,26 +4,27 @@ from torch import nn
 
 
 class EventTransformer(nn.Module):
-    def __init__(self, k=30, numeric_dim=0, category_sizes=()):
+    def __init__(self, k=30, numeric_dim=0, category_sizes=(), *,
+                 d_model=64, layers=2, heads=4, ff=128, dropout=0.1):
         super().__init__()
         if k < 1:
             raise ValueError('k must be positive')
         self.k = k
         # Event IDs 1..14 follow CLASSES; zero is left padding.
-        self.embedding = nn.Embedding(15, 64, padding_idx=0)
+        self.embedding = nn.Embedding(15, d_model, padding_idx=0)
         # Learned positions distinguish older events from the current event.
-        self.positions = nn.Embedding(k, 64)
+        self.positions = nn.Embedding(k, d_model)
         layer = nn.TransformerEncoderLayer(
-            d_model=64, nhead=4, dim_feedforward=128, dropout=0.1,
+            d_model=d_model, nhead=heads, dim_feedforward=ff, dropout=dropout,
             batch_first=True, norm_first=True)
-        self.encoder = nn.TransformerEncoder(layer, num_layers=2, enable_nested_tensor=False)
-        self.norm = nn.LayerNorm(64)
-        self.output = nn.Linear(64, 14)
+        self.encoder = nn.TransformerEncoder(layer, num_layers=layers, enable_nested_tensor=False)
+        self.norm = nn.LayerNorm(d_model)
+        self.output = nn.Linear(d_model, 14)
 
         self.categories = nn.ModuleList([nn.Embedding(size, 4, padding_idx=0)
                                          for size in category_sizes])
         extra_dim = numeric_dim + 4 * len(category_sizes)
-        self.step_projection = nn.Linear(extra_dim, 64) if extra_dim else None
+        self.step_projection = nn.Linear(extra_dim, d_model) if extra_dim else None
 
     def forward(self, events, numeric=None, categorical=None):
         if events.ndim != 2 or events.shape[1] != self.k:

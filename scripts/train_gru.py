@@ -1,5 +1,6 @@
 """Train a GRU with selectable per-step inputs with a machine-level inner stopping split."""
 import argparse
+import math
 import random
 from pathlib import Path
 import sys
@@ -132,10 +133,19 @@ def main():
     parser.add_argument('--inputs', default='events', help='Comma list: events, gap, sensors, categories')
     parser.add_argument('--k', type=int, default=30)
     parser.add_argument('--max-epochs', type=int, default=15)
+    parser.add_argument('--embed', type=int, default=16)
+    parser.add_argument('--hidden', type=int, default=64)
+    parser.add_argument('--layers', type=int, default=1)
+    parser.add_argument('--dropout', type=float, default=0.0)
+    parser.add_argument('--lr', type=float, default=0.001)
     parser.add_argument('--smoke', action='store_true', help='Subset, one epoch, separate outputs, logged as smoke')
     args = parser.parse_args()
     if args.k < 1 or not 1 <= args.max_epochs <= 60:
         parser.error('k must be positive and max-epochs must be between 1 and 60')
+    if min(args.embed, args.hidden, args.layers) < 1:
+        parser.error('model dimensions and layer count must be positive')
+    if not 0 <= args.dropout < 1 or not math.isfinite(args.lr) or args.lr <= 0:
+        parser.error('dropout must be in [0, 1) and learning rate must be finite and positive')
     try:
         inputs = parse_inputs(args.inputs)
     except ValueError as error:
@@ -155,7 +165,19 @@ def main():
     events = load_events('train')
     train_ids, val_ids, cuts = load_or_create_splits(events, None)
     fit_ids, inner_ids = inner_split(train_ids)
-    suffix = f'_{input_name}' + ('_smoke' if args.smoke else '')
+    # Include changed settings in the artifact names so sweeps keep each result.
+    settings_for_name = (
+        ('e', args.embed, parser.get_default('embed')),
+        ('h', args.hidden, parser.get_default('hidden')),
+        ('l', args.layers, parser.get_default('layers')),
+        ('drop', args.dropout, parser.get_default('dropout')),
+        ('lr', args.lr, parser.get_default('lr')),
+        ('ep', args.max_epochs, parser.get_default('max_epochs')),
+    )
+    suffix = f'_{input_name}' + ''.join(
+        f'_{tag}{value}' for tag, value, default in settings_for_name if value != default)
+    if args.smoke:
+        suffix += '_smoke'
     max_epochs = 1 if args.smoke else args.max_epochs
     if args.smoke:
         rng = np.random.default_rng(SEED)
@@ -181,10 +203,12 @@ def main():
     inner_loader = make_loader(inner_val, args.k, step_features=step_features)
     print(f'Machines: train={len(fit_ids)}, inner-val={len(inner_ids)}, val={len(val_ids)}; '
           f'examples: train={len(train)}, inner-val={len(inner_val)}, val={len(val)}', flush=True)
-    model = EventGRU(**model_options).to(device)
+    architecture = dict(embedding=args.embed, hidden=args.hidden,
+                        layers=args.layers, dropout=args.dropout)
+    model = EventGRU(**model_options, **architecture).to(device)
     parameters = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f'Trainable parameters: GRU={parameters}', flush=True)
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+    optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
     best_loss = float('inf')
     stale = 0
     rows = []
@@ -198,7 +222,7 @@ def main():
         rows.append(dict(epoch=epoch, inner_train_loss=train_loss, inner_val_loss=val_loss,
                          seconds=elapsed, device=str(device)))
         pd.DataFrame(rows).to_csv(log_path, index=False)
-        print(f'Epoch {epoch}: inner-train={train_loss:.6f}, inner-val={val_loss:.6f}, '
+        print(f'Epoch {epoch}: inner-train={train_loss:.6f}, inner-val loss={val_loss:.6f}, '
               f'time={elapsed:.2f}s', flush=True)
         if val_loss < best_loss:
             best_loss, best_epoch, stale = val_loss, epoch, 0
@@ -210,8 +234,11 @@ def main():
         if stale >= 2:
             break
     model.load_state_dict(best_weights)
-    settings = dict(parameters=parameters, inputs=input_name, model_options=model_options, k=args.k, embedding=16, hidden=64, layers=1, batch_size=1024,
-                    optimizer='Adam', lr=1e-3, seed=SEED, inner_fraction=.15,
+    settings = dict(parameters=parameters, inputs=input_name, model_options=model_options,
+                    architecture=architecture, k=args.k, embedding=args.embed,
+                    hidden=args.hidden, layers=args.layers,
+                    dropout=args.dropout, batch_size=1024,
+                    optimizer='Adam', lr=args.lr, seed=SEED, inner_fraction=.15,
                     patience=2, max_epochs=max_epochs, epochs_used=len(rows),
                     best_epoch=best_epoch, device=str(device), smoke=args.smoke)
     model_dir = ROOT / 'models'
@@ -228,7 +255,7 @@ def main():
     accuracies = (accuracy(val.target, probabilities), accuracy(testlike.target, prefix_probabilities))
     append_run('gru', f'last {args.k} events; inputs={input_name}', str(settings),
                scores, accuracies=accuracies,
-               notes='B-011; inner-machine early stopping; no test evaluation' +
+               notes='B-012; inner-machine early stopping; no test evaluation' +
                      ('; SMOKE pipeline check only' if args.smoke else ''))
     write_report(args.k, suffix, device, pd.DataFrame(rows), best_epoch, scores, accuracies, settings)
     print(f'Best epoch: {best_epoch}; VAL-ALL loss={scores[0]:.6f}, accuracy={accuracies[0]:.6f}; '
