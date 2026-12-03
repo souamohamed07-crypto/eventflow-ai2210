@@ -63,8 +63,10 @@ Mean ± sample standard deviation across five machine-grouped folds. Lower log l
 Final test results are pending model selection and approval.
 
 ## AI use
-
-Claude assisted with planning, experiment design decisions, and review. Codex wrote and reorganized code, ran and monitored experiments, and verified results. The models were trained from scratch using the course data.
+We used Claude (planning, experiment design, result analysis) and Codex
+(writing the code in src/, scripts/ and tests/, and running experiments),
+as permitted by the course policy. Design decisions and model choices were
+ours. All models were trained from scratch on the course data.
 
 ## Project layout
 
