@@ -25,13 +25,13 @@ def data_dir():
     return Path(os.environ.get('EVENTFLOW_DATA_DIR', ROOT / 'data'))
 
 
-def load_events(part='train'):
+def load_events(part='train', *, sort=True):
     if part not in ('train', 'test'):
         raise ValueError('part must be train or test')
     frame = pd.read_csv(data_dir() / f'eventflow_{part}.csv')
     if not set(frame.event_type).issubset(CLASSES):
         raise ValueError('Unknown event class')
-    return frame.sort_values(['sequence_id', 'event_index']).reset_index(drop=True)
+    return frame.sort_values(['sequence_id', 'event_index']).reset_index(drop=True) if sort else frame
 
 
 def next_event_examples(events):
@@ -63,19 +63,22 @@ def accuracy(target, probabilities):
     return float(np.mean(predicted == np.asarray(target)))
 
 
-def evaluate_on_test(predictors=None):
-    """Final check only. This is the sole reader of held-out labels.
+def evaluate_on_test(predictors=None, *, test_events=None, with_accuracy=False):
+    """Read held-out labels only here, after model selection and fitting are complete.
 
-    EDA requests only aggregate label frequencies here, never training targets.
-    Predictors must already have been fitted and selected using training data.
+    The legacy reference workflow can also request descriptive label frequencies.
+    The final evaluator supplies the already-read, chronologically sorted prefixes.
     """
-    labels = pd.read_csv(data_dir() / 'eventflow_test_labels.csv')
-    events = load_events('test')
+    events = load_events('test') if test_events is None else test_events
     last = events.groupby('sequence_id').tail(1).set_index('sequence_id')
+    labels = pd.read_csv(data_dir() / 'eventflow_test_labels.csv')
     if not labels.sequence_id.is_unique or set(labels.sequence_id) != set(last.index):
         raise ValueError('Test sequences and labels do not match')
     last = last.loc[labels.sequence_id]
-    scores = {name: loss(labels.next_event, predict(last))
-              for name, predict in (predictors or {}).items()}
+    scores = {}
+    for name, predict in (predictors or {}).items():
+        probabilities = predict(last)
+        logloss = loss(labels.next_event, probabilities)
+        scores[name] = (logloss, accuracy(labels.next_event, probabilities)) if with_accuracy else logloss
     frequencies = labels.next_event.value_counts().reindex(CLASSES, fill_value=0)
     return scores, frequencies

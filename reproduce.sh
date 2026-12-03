@@ -84,6 +84,7 @@ done
 "$python" scripts/12_summary.py
 
 # FINAL TEST EVALUATION: run once, after model selection, with Soua's approval
-# Baseline sanity check against the course reference numbers:
-# "$python" scripts/02_baselines.py
-# Final selected models' test evaluation: TBD.
+# The earlier baseline test losses are already recorded in B-001; skip rerunning them.
+# Copy the exact approved B-011 GRU and B-016 Transformer checkpoints to models/.
+# "$python" scripts/13_final_test.py --prepare-tree
+# "$python" scripts/13_final_test.py

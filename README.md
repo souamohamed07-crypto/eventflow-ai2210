@@ -49,18 +49,18 @@ EDA, baseline fitting, tree experiments, and analyses run on CPU. Baselines and 
 
 The milestone table and figure can be rebuilt from their recorded scores and source commits. [Summary script](scripts/12_summary.py) · [Milestone report](reports/summary.md)
 
-## Final validation comparison
+## Final validation and test comparison
 
-Mean ± sample standard deviation across five machine-grouped folds. Lower log loss is better.
+Validation values use the mean ± sample standard deviation across five machine-grouped folds. Test values are from the single holdout evaluation. Lower log loss is better.
 
-| Model | VAL-ALL loss | VAL-TESTLIKE loss |
-| --- | ---: | ---: |
-| 60% GRU + 40% Transformer | **1.468 ± 0.001** | **1.427 ± 0.019** |
-| GRU | 1.478 ± 0.002 | 1.438 ± 0.020 |
-| Transformer | 1.484 ± 0.002 | 1.440 ± 0.020 |
-| Tuned trees | 1.524 ± 0.003 | 1.479 ± 0.018 |
+| Model | VAL-ALL loss | VAL-TESTLIKE loss | Test loss | Test accuracy |
+| --- | ---: | ---: | ---: | ---: |
+| 60% GRU + 40% Transformer | **1.468 ± 0.001** | **1.427 ± 0.019** | **1.449** | **56.111%** |
+| GRU | 1.478 ± 0.002 | 1.438 ± 0.020 | 1.466 | 55.889% |
+| Transformer | 1.484 ± 0.002 | 1.440 ± 0.020 | 1.456 | 55.667% |
+| Tuned trees | 1.524 ± 0.003 | 1.479 ± 0.018 | 1.473 | 55.444% |
 
-Final test results are pending model selection and approval.
+The ensemble was selected before the holdout evaluation. See the [final test report](reports/final_test.md) for the comparison rows.
 
 ## AI use
 We used Claude (planning, experiment design, result analysis) and Codex

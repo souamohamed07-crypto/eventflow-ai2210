@@ -65,15 +65,31 @@ def logistic_probabilities(model, frame):
 
 
 def append_run(model, features, settings, scores, test_score='', notes='',
-               accuracies=('', ''), *, results_dir=None):
+               accuracies=('', ''), *, results_dir=None, test_accuracy=None):
     path = (results_dir if results_dir is not None else ROOT / 'results') / 'experiments.csv'
     path.parent.mkdir(exist_ok=True)
     now = datetime.now(timezone.utc)
     row = dict(zip(FIELDS, [now.strftime('%Y%m%dT%H%M%S%fZ'), now.isoformat(),
         model, features, settings, *scores, test_score, notes, *accuracies]))
     exists = path.exists() and path.stat().st_size > 0
+    fields = list(FIELDS)
+    if exists:
+        with path.open(newline='') as stream:
+            fields = next(csv.reader(stream))
+    if test_accuracy is not None:
+        row['test_accuracy'] = test_accuracy
+        if 'test_accuracy' not in fields:
+            fields.append('test_accuracy')
+            if exists:
+                # Historical runs did not record test accuracy, so leave it empty.
+                with path.open(newline='') as stream:
+                    previous = list(csv.DictReader(stream))
+                with path.open('w', newline='') as stream:
+                    writer = csv.DictWriter(stream, fieldnames=fields, lineterminator='\n')
+                    writer.writeheader()
+                    writer.writerows(previous)
     with path.open('a', newline='') as stream:
-        writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator='\n')
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator='\n')
         if not exists:
             writer.writeheader()
         writer.writerow(row)
