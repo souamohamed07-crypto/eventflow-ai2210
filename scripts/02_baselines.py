@@ -65,8 +65,8 @@ def logistic_probabilities(model, frame):
 
 
 def append_run(model, features, settings, scores, test_score='', notes='',
-               accuracies=('', '')):
-    path = ROOT / 'results' / 'experiments.csv'
+               accuracies=('', ''), *, results_dir=None):
+    path = (results_dir if results_dir is not None else ROOT / 'results') / 'experiments.csv'
     path.parent.mkdir(exist_ok=True)
     now = datetime.now(timezone.utc)
     row = dict(zip(FIELDS, [now.strftime('%Y%m%dT%H%M%S%fZ'), now.isoformat(),

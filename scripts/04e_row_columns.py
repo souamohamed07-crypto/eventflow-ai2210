@@ -1,13 +1,19 @@
 """Add current-row feature groups cumulatively to the fixed 30-event model."""
+import argparse
+from importlib import import_module
 import time
 
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 
 # This helper also makes src importable when this file is run as a script.
-from event_order_experiment import event_only_features
-from baselines import append_run, logistic_probabilities
-from last_events_experiment import SETTINGS
+event_order = import_module("04d_event_order")
+event_only_features = event_order.event_only_features
+baseline_tools = import_module("02_baselines")
+append_run = baseline_tools.append_run
+logistic_probabilities = baseline_tools.logistic_probabilities
+last_events = import_module("04a_last_events")
+SETTINGS = last_events.SETTINGS
 from eventflow.data import ROOT, accuracy, load_events, loss, next_event_examples
 from eventflow.impute import SensorImputer
 from eventflow.split import load_or_create_splits, testlike_examples
@@ -86,6 +92,7 @@ def write_report(rows, elapsed):
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
     start = time.perf_counter()
     # Require saved splits so creating cuts never needs to read test data.
     for name in ('train_ids.csv', 'val_ids.csv', 'testlike_cuts.csv'):

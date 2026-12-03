@@ -1,4 +1,6 @@
 """Tune 30-event trees using training machines only, then validate once."""
+import argparse
+from importlib import import_module
 from pathlib import Path
 import csv
 import json
@@ -11,8 +13,12 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.model_selection import GroupShuffleSplit, ParameterSampler
 
-from baselines import append_run, logistic_probabilities
-from event_order_experiment import event_only_features, logged_results
+baseline_tools = import_module("02_baselines")
+append_run = baseline_tools.append_run
+logistic_probabilities = baseline_tools.logistic_probabilities
+event_order = import_module("04d_event_order")
+event_only_features = event_order.event_only_features
+logged_results = event_order.logged_results
 from eventflow.data import CLASSES, ROOT, accuracy, load_events, loss, next_event_examples
 from eventflow.split import SEED, load_or_create_splits, testlike_examples
 
@@ -134,6 +140,7 @@ def write_report(rows, best, settings, scores, accuracies, baseline, elapsed,
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
     start = time.perf_counter()
     for name in ('train_ids.csv', 'val_ids.csv', 'testlike_cuts.csv'):
         if not (ROOT / 'splits' / name).exists():

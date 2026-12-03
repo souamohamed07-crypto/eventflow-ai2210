@@ -1,4 +1,5 @@
 """Small synthetic tests for task boundaries, plus saved-split integrity."""
+from importlib import import_module
 import ast
 from pathlib import Path
 import numpy as np
@@ -6,7 +7,11 @@ import pandas as pd
 from eventflow.data import CLASSES, ROOT, next_event_examples
 from eventflow.split import load_or_create_splits
 import eventflow.split as split
-from baselines import Transition, uniform, logistic, logistic_probabilities
+baseline_tools = import_module("02_baselines")
+Transition = baseline_tools.Transition
+uniform = baseline_tools.uniform
+logistic = baseline_tools.logistic
+logistic_probabilities = baseline_tools.logistic_probabilities
 
 
 def synthetic():

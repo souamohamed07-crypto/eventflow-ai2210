@@ -1,4 +1,6 @@
 """Compare two causal time-feature groups against the fixed B-004 R6 base."""
+import argparse
+from importlib import import_module
 from pathlib import Path
 import sys
 import time
@@ -7,8 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from baselines import CATEGORICAL, append_run, logistic_probabilities
-from last_events_experiment import SETTINGS
+baseline_tools = import_module("02_baselines")
+CATEGORICAL = baseline_tools.CATEGORICAL
+append_run = baseline_tools.append_run
+logistic_probabilities = baseline_tools.logistic_probabilities
+last_events = import_module("04a_last_events")
+SETTINGS = last_events.SETTINGS
 from eventflow.data import CLASSES, READINGS, ROOT, accuracy, load_events, loss, next_event_examples
 from eventflow.features import add_event_lags, add_recent_counts, add_recent_gaps, add_time_since
 from eventflow.impute import SensorImputer
@@ -16,6 +22,7 @@ from eventflow.split import load_or_create_splits, testlike_examples
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
     start = time.perf_counter()
     for name in ('train_ids.csv', 'val_ids.csv', 'testlike_cuts.csv'):
         if not (ROOT / 'splits' / name).exists():

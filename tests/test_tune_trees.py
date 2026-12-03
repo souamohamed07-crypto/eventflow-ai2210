@@ -1,9 +1,15 @@
 """Protect the tuning holdout and train-only category boundary."""
+from importlib import import_module
 import numpy as np
 import pandas as pd
 import pytest
 
-from tune_trees import inner_split, categorical_frames, configurations, best_stage, REFERENCE
+tree_tuning = import_module("05_tune_trees")
+inner_split = tree_tuning.inner_split
+categorical_frames = tree_tuning.categorical_frames
+configurations = tree_tuning.configurations
+best_stage = tree_tuning.best_stage
+REFERENCE = tree_tuning.REFERENCE
 from eventflow.data import CLASSES
 
 

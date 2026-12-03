@@ -13,7 +13,7 @@ Settings: `{'k': 30, 'embedding': 16, 'hidden': 64, 'layers': 1, 'batch_size': 1
 
 Tree scores are the supplied full-validation reference; smoke uses fewer machines.
 
-![Training loss](figures/gru_training_k30.png)
+![Training loss](figures/gru_training_k30_e50.png)
 
 Conclusion:
 

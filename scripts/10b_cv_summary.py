@@ -1,9 +1,13 @@
 """Summarize machine-grouped CV metrics and fixed-weight deep ensembles."""
+import argparse
+from importlib import import_module
 import numpy as np
 import pandas as pd
 
-from analyze_predictions import markdown_table
-from baselines import append_run
+analysis_report = import_module("09_error_analysis_calibration")
+markdown_table = analysis_report.markdown_table
+baseline_tools = import_module("02_baselines")
+append_run = baseline_tools.append_run
 from eventflow.cv import FOLD_COUNT, METRIC_FIELDS, metrics
 from eventflow.data import CLASSES, ROOT
 from eventflow.predict import validate_predictions
@@ -76,6 +80,7 @@ def fold_zero_context(rows, directory):
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
     raw = pd.read_csv(ROOT / 'results' / 'cv5_folds.csv')
     expected = {(model, fold) for model in MODELS[:3] for fold in range(FOLD_COUNT)}
     if len(raw) != len(expected) or set(zip(raw.model, raw.fold)) != expected:

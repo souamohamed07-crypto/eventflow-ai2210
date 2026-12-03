@@ -16,7 +16,7 @@ Settings: `{'k': 30, 'embedding': 64, 'heads': 4, 'feedforward': 128, 'layers': 
 
 Tree and GRU scores are supplied full-validation references; smoke uses fewer machines.
 
-![Training loss](figures/transformer_training_k30.png)
+![Training loss](figures/transformer_training_k30_e50.png)
 
 Conclusion:
 

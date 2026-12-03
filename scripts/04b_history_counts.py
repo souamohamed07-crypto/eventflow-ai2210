@@ -1,4 +1,6 @@
 """Add run length and one recent-count window to the fixed B-003 model."""
+import argparse
+from importlib import import_module
 from pathlib import Path
 import sys
 import time
@@ -7,8 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from baselines import CATEGORICAL, append_run, logistic_probabilities
-from last_events_experiment import SETTINGS
+baseline_tools = import_module("02_baselines")
+CATEGORICAL = baseline_tools.CATEGORICAL
+append_run = baseline_tools.append_run
+logistic_probabilities = baseline_tools.logistic_probabilities
+last_events = import_module("04a_last_events")
+SETTINGS = last_events.SETTINGS
 from eventflow.data import CLASSES, READINGS, ROOT, load_events, loss, next_event_examples
 from eventflow.features import add_event_lags, add_recent_counts, add_run_length
 from eventflow.impute import SensorImputer
@@ -16,6 +22,7 @@ from eventflow.split import load_or_create_splits, testlike_examples
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
     start = time.perf_counter()
     for name in ('train_ids.csv', 'val_ids.csv', 'testlike_cuts.csv'):
         if not (ROOT / 'splits' / name).exists():

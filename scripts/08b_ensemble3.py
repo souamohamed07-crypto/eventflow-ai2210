@@ -1,21 +1,32 @@
 """Fit inner-train trees and compare probability blends on fixed validation rows."""
+from importlib import import_module
 import argparse
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import torch
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from analyze_predictions import markdown_table, read_ids
-from baselines import append_run, logistic_probabilities
-from event_order_experiment import event_only_features
+analysis_report = import_module("09_error_analysis_calibration")
+markdown_table = analysis_report.markdown_table
+read_ids = analysis_report.read_ids
+baseline_tools = import_module("02_baselines")
+append_run = baseline_tools.append_run
+logistic_probabilities = baseline_tools.logistic_probabilities
+event_order = import_module("04d_event_order")
+event_only_features = event_order.event_only_features
 from eventflow.analysis import example_losses
 from eventflow.data import READINGS, ROOT, load_events, next_event_examples
 from eventflow.features import add_recent_gaps, add_time_since
 from eventflow.impute import SensorImputer
 from eventflow.predict import comparison_splits, validate_predictions, write_predictions
 from eventflow.step_features import CATEGORIES
-from final_trees import ROW_COLUMNS, SETTINGS, TIME_COLUMNS, fit_categories
+tree_tools = import_module("04f_trees_final")
+ROW_COLUMNS = tree_tools.ROW_COLUMNS
+SETTINGS = tree_tools.SETTINGS
+TIME_COLUMNS = tree_tools.TIME_COLUMNS
+fit_categories = tree_tools.fit_categories
 
 FAMILIES = ('tree', 'gru', 'transformer')
 SPLITS = ('inner_val', 'val_all', 'val_testlike')
@@ -136,6 +147,8 @@ def evaluate(models, targets, deep_version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--deep-version', choices=tuple(CHECKPOINTS), default='baseline')
+    parser.add_argument('--gru-checkpoint', type=Path, help='Override the selected GRU checkpoint path')
+    parser.add_argument('--transformer-checkpoint', type=Path, help='Override the selected Transformer checkpoint path')
     args = parser.parse_args()
     torch.set_num_threads(4)
     splits = ROOT / 'splits'
@@ -150,6 +163,10 @@ def main():
     cuts = pd.read_csv(splits / 'testlike_cuts.csv')
     cases, cut_rows = comparison_splits(examples, inner_ids, val_ids, cuts)
     paths = {family: ROOT / 'models' / name for family, name in CHECKPOINTS[args.deep_version].items()}
+    if args.gru_checkpoint is not None:
+        paths['gru'] = args.gru_checkpoint
+    if args.transformer_checkpoint is not None:
+        paths['transformer'] = args.transformer_checkpoint
     directory = ROOT / 'predictions' / f'ensemble3_{args.deep_version}'
     models, targets = write_predictions(directory, paths, cases, cut_rows)
     baseline_tree = ROOT / 'predictions' / 'ensemble3_baseline'

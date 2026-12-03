@@ -1,4 +1,6 @@
 """Change only the number of observed event types in a fixed classic model."""
+import argparse
+from importlib import import_module
 from pathlib import Path
 import sys
 import time
@@ -7,7 +9,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from baselines import CATEGORICAL, append_run, logistic_probabilities
+baseline_tools = import_module("02_baselines")
+CATEGORICAL = baseline_tools.CATEGORICAL
+append_run = baseline_tools.append_run
+logistic_probabilities = baseline_tools.logistic_probabilities
 from eventflow.data import READINGS, ROOT, load_events, loss, next_event_examples
 from eventflow.features import add_event_lags
 from eventflow.impute import SensorImputer
@@ -19,6 +24,7 @@ SETTINGS = dict(learning_rate=0.1, max_iter=200, max_leaf_nodes=31,
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
     start = time.perf_counter()
     # Require saved splits, so this experiment never needs to read test data.
     for name in ('train_ids.csv', 'val_ids.csv', 'testlike_cuts.csv'):

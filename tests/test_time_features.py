@@ -1,11 +1,12 @@
 """Independent toy checks for causal time features, accuracy and log compatibility."""
+from importlib import import_module
 import csv
 
 import numpy as np
 import pandas as pd
 import pytest
 
-import baselines
+baselines = import_module("02_baselines")
 from eventflow.data import CLASSES, accuracy, next_event_examples
 from eventflow.features import add_recent_gaps, add_time_since
 from eventflow.split import testlike_examples as select_cuts

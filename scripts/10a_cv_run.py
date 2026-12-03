@@ -1,4 +1,5 @@
 """Train one machine-grouped EventFlow CV fold and save held-out probabilities."""
+from importlib import import_module
 import argparse
 import csv
 import time
@@ -7,17 +8,24 @@ import numpy as np
 import pandas as pd
 import torch
 
-from ensemble_three import tree_predictions
+ensemble_tools = import_module("08b_ensemble3")
+tree_predictions = ensemble_tools.tree_predictions
 from eventflow.cv import FOLD_COUNT, METRIC_FIELDS, fold_groups, fold_targets, make_folds, metrics, sample_prefix_cuts
 from eventflow.data import ROOT, load_events, next_event_examples
+from eventflow.device import training_device
 from eventflow.gru_model import EventGRU
 from eventflow.predict import validate_predictions
 from eventflow.split import SEED, testlike_examples
 from eventflow.step_features import StepFeatures, parse_inputs
 from eventflow.transformer_model import EventTransformer
-from final_trees import SETTINGS
-from train_gru import epoch_loss as gru_epoch, make_loader, predict
-from train_transformer import epoch_loss as transformer_epoch
+tree_tools = import_module("04f_trees_final")
+SETTINGS = tree_tools.SETTINGS
+gru_training = import_module("06_train_gru")
+gru_epoch = gru_training.epoch_loss
+make_loader = gru_training.make_loader
+predict = gru_training.predict
+transformer_training = import_module("07_train_transformer")
+transformer_epoch = transformer_training.epoch_loss
 
 WINDOW = 30
 MAX_EPOCHS = 50
@@ -90,9 +98,7 @@ def main(argv=None):
     parser.add_argument('--fold', type=int, choices=range(FOLD_COUNT), required=True)
     parser.add_argument('--smoke', action='store_true', help='A small CPU-only run with separate outputs')
     args = parser.parse_args(argv)
-    if not args.smoke and args.model != 'trees' and not torch.backends.mps.is_available():
-        parser.error('Full deep-model training requires the Mac GPU')
-    device = torch.device('cpu' if args.smoke or args.model == 'trees' else 'mps')
+    device = training_device(cpu_only=args.smoke or args.model == 'trees')
     print(f'Device: {device}', flush=True)
     torch.manual_seed(SEED)
     torch.set_num_threads(4)
@@ -100,7 +106,7 @@ def main(argv=None):
 
     directory = ROOT / 'predictions' / 'cv'
     if args.smoke:
-        directory /= 'smoke'
+        directory = ROOT / 'results' / 'logs' / 'smoke' / 'runs' / 'cv'
     directory.mkdir(parents=True, exist_ok=True)
     csv_path = directory / 'cv5_folds.csv' if args.smoke else ROOT / 'results' / 'cv5_folds.csv'
     if result_exists(csv_path, args.model, args.fold):

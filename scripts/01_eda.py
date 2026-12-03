@@ -1,4 +1,5 @@
 """Regenerate a numeric EDA report; figures are supplementary only."""
+from importlib import import_module
 import argparse
 from pathlib import Path
 import sys
@@ -13,7 +14,8 @@ import pandas as pd
 from eventflow.data import (CLASSES, READINGS, ROOT, evaluate_on_test,
                             load_events, next_event_examples)
 from eventflow.split import load_or_create_splits
-from baselines import append_run
+baseline_tools = import_module("02_baselines")
+append_run = baseline_tools.append_run
 
 
 def table(frame):

@@ -10,3 +10,6 @@ models/
 .DS_Store
 
 /predictions/
+.mypy_cache/
+.ruff_cache/
+/results/logs/smoke/runs/

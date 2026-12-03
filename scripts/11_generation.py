@@ -1,4 +1,5 @@
 """Compare validation continuations with CPU GRU and Markov rollouts."""
+from importlib import import_module
 import argparse
 from pathlib import Path
 import sys
@@ -11,7 +12,9 @@ import numpy as np
 import pandas as pd
 import torch
 
-from baselines import Transition, append_run
+baseline_tools = import_module("02_baselines")
+Transition = baseline_tools.Transition
+append_run = baseline_tools.append_run
 from eventflow.data import CLASSES, ROOT, load_events, next_event_examples
 from eventflow.generate import (
     diagnostic_row, distributions, gru_rollouts, markov_rollouts, training_ngrams,

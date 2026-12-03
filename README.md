@@ -1,56 +1,91 @@
 # EventFlow
 
-AI2210 Deep Learning group project. Predict the next machine event as probabilities over 14 event classes, using the machine's observed history. The primary metric is multiclass log loss.
+AI2210 Deep Learning group project by group KMA.  
+EventFlow predicts the next event in a machine’s history across 14 classes.  
+We compare a boosted-tree model, a GRU, a Transformer, and a fixed probability ensemble using multiclass log loss.
 
 ## Setup
 
-Create the project environment with Python 3.13 and the pinned requirements.
+Use Python 3.13 and the pinned dependencies.
 
 ```sh
 uv venv --python 3.13 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 ```
 
-Keep the original course CSVs in the git-ignored `data/` directory, or set `EVENTFLOW_DATA_DIR` to the directory that contains them. Validation reproduction uses `eventflow_train.csv` and the checked-in split files. Run `.venv/bin/python -m pytest -q` to verify the environment.
+Put the original course CSVs in the git-ignored `data/` directory or set `EVENTFLOW_DATA_DIR` to their directory. The validation workflow uses `eventflow_train.csv` and the checked-in machine splits and prefix cuts. The held-out test CSVs are reserved for the final test-evaluation block.
 
-## Reproduce the validation results
+## Reproduce validation
 
-Run from a dedicated worktree so the regenerated reports, checkpoints and appended experiment rows are easy to review.
+Run from a dedicated worktree with the data available.
 
 ```sh
-bash scripts/reproduce.sh
+./reproduce.sh
+.venv/bin/python -m pytest -q
 ```
 
-The script runs EDA and baselines in validation-only mode, then regenerates the trees, deep-model experiments, generation study and analysis. It checks for the Mac GPU before deep training. The CPU commands and approximate runtimes are documented in the script. The final test section is commented out until approval.
+EDA, baseline fitting, tree experiments, and analyses run on CPU. Baselines and EDA take a few minutes. Tree tuning takes about 70 minutes, and the final tree feature comparison takes about 35 minutes. Scripts 06, 07, and the deep-model jobs in 10a use MPS or CUDA when available and fall back to CPU. Budget 10–30 minutes per deep run on a GPU, and roughly 80–105 minutes for each five-fold deep-model chain on the project Mac. A complete sequential reproduction takes several hours. CPU-only deep training takes longer. The generation study and saved-checkpoint analyses run on CPU.
 
-The fixed 80/20 split (seed 2210) assigns whole machines to TRAIN or validation. VAL-ALL includes every position with an observed next event. VAL-TESTLIKE includes the stored prefix endpoints. Deep-model stopping, hyperparameter tuning, calibration and ensemble weighting use their designated inner validation machines.
+`VAL-ALL` scores every observed next-event target. `VAL-TESTLIKE` scores saved prefix endpoints. Whole machines stay together throughout the five-fold comparison. Each deep fold uses an inner holdout for early stopping, and the ensemble keeps its 60/40 weighting fixed. The reproduction script keeps the final test-evaluation block commented and separate.
 
-## Validation results
+## Grader’s map
 
-Each row pairs the VAL-ALL and VAL-TESTLIKE results from the same run. The best individual model rows use the lowest recorded VAL-ALL for that model family. The ensemble weight was chosen on INNER-VAL.
+| Report section | Script | Output | Key result |
+| --- | --- | --- | --- |
+| Data and EDA | [01](scripts/01_eda.py) | [EDA summary](reports/eda_summary.md) | 6,500 training machines, 14 event classes |
+| Validation | [10a](scripts/10a_cv_run.py) | [Machine folds](splits/cv5_folds.csv), [saved prefix cuts](splits/testlike_cuts.csv) | Five folds of 1,300 machines |
+| Baselines | [02](scripts/02_baselines.py) | [Baseline results](reports/baseline_summary.md) | Logistic regression 1.791 VAL-ALL |
+| Features | [03](scripts/03_imputation.py), [04a](scripts/04a_last_events.py), [04b](scripts/04b_history_counts.py), [04c](scripts/04c_time_features.py), [04d](scripts/04d_event_order.py), [04e](scripts/04e_row_columns.py), [04f](scripts/04f_trees_final.py) | [Imputation](reports/imputation.md), [event order](reports/event_order.md), [tree features](reports/trees_final.md) | Tuned trees with time and row inputs 1.526 VAL-ALL |
+| Tree tuning | [05](scripts/05_tune_trees.py) | [Search and selected settings](reports/tuning_trees.md) | Tuned events-only trees 1.567 VAL-ALL |
+| GRU | [06](scripts/06_train_gru.py) | [Events-only GRU, up to 50 epochs](reports/gru_k30_e50.md) | 1.515 VAL-ALL |
+| Transformer | [07](scripts/07_train_transformer.py) | [Events-only Transformer, up to 50 epochs](reports/transformer_k30_e50.md) | 1.533 VAL-ALL |
+| Deep-model inputs | [06](scripts/06_train_gru.py), [07](scripts/07_train_transformer.py) | [GRU with event features](reports/gru_k30_events+gap+sensors+categories.md), [Transformer with time-since inputs](reports/transformer_k30_events+gap+sensors+categories+timesince_d128_ff256_ep50.md) | GRU 1.481 and Transformer 1.486 VAL-ALL |
+| Deep-model tuning | [06](scripts/06_train_gru.py), [07](scripts/07_train_transformer.py) | [Wide Transformer](reports/transformer_k30_events+gap+sensors+categories_d128_ff256_ep50.md), [experiment ledger](results/experiments.csv) | Wide Transformer 1.487 inner-validation |
+| Ablations | [06](scripts/06_train_gru.py) | [Controlled GRU comparisons](reports/ablations.md) | 30 events performed best |
+| Error analysis and calibration | [09](scripts/09_error_analysis_calibration.py) | [Error analysis](reports/error_analysis.md), [calibration](reports/calibration.md) | GRU ECE 0.404% before scaling |
+| Ensemble | [08a](scripts/08a_ensemble.py), [08b](scripts/08b_ensemble3.py) | [Two-model blend](reports/ensemble.md), [latest pair and triple comparison](reports/ensemble3_b016-transformer.md) | 60/40 deep-model pair 1.472 VAL-ALL |
+| Five-fold comparison | [10a](scripts/10a_cv_run.py), [10b](scripts/10b_cv_summary.py) | [Five-fold report](reports/cv5.md), [fold metrics](results/cv5_folds.csv) | Ensemble 1.468 ± 0.001 VAL-ALL |
+| Generation | [11](scripts/11_generation.py) | [Rollouts and diagnostics](reports/generation.md) | GRU trigram JS 0.031 at temperature 1.0 |
 
-<!-- Validation results -->
-| Model | Configuration | VAL-ALL | VAL-TESTLIKE |
-| --- | --- | ---: | ---: |
-| Uniform | Uniform over 14 events | 2.639 | 2.639 |
-| Transition table | Previous event, α=10 | 1.839 | 1.739 |
-| Template logistic regression | Current row | 1.791 | 1.696 |
-| Tuned trees | Last 30 events, time and current-row features | 1.526 | 1.448 |
-| GRU | events + gap + sensors + categories (k=30), hidden 64, layers 1, LR 0.001 | 1.481 | 1.404 |
-| Transformer | events + gap + sensors + categories (k=30), width 128, FF 256 | 1.489 | 1.423 |
-| GRU + Transformer | 60% GRU and 40% Transformer | 1.475 | 1.400 |
-<!-- End validation results -->
+The milestone table and figure can be rebuilt from their recorded scores and source commits. [Summary script](scripts/12_summary.py) · [Milestone report](reports/summary.md)
 
-Final test results are TBD.
+## Final validation comparison
 
-## Project layout
+Mean ± sample standard deviation across five machine-grouped folds. Lower log loss is better.
 
-- `src/eventflow/` contains data access, feature construction, models and diagnostics.
-- `scripts/` contains the experiment and reproduction entry points.
-- `splits/` contains the checked-in machine splits and validation prefix cuts.
-- `results/experiments.csv` records experiment settings and scores. `reports/` contains the write-ups and figures.
-- `models/`, `predictions/` and `data/` are git-ignored. `tests/` contains verification tests.
+| Model | VAL-ALL loss | VAL-TESTLIKE loss |
+| --- | ---: | ---: |
+| 60% GRU + 40% Transformer | **1.468 ± 0.001** | **1.427 ± 0.019** |
+| GRU | 1.478 ± 0.002 | 1.438 ± 0.020 |
+| Transformer | 1.484 ± 0.002 | 1.440 ± 0.020 |
+| Tuned trees | 1.524 ± 0.003 | 1.479 ± 0.018 |
+
+Final test results are pending model selection and approval.
 
 ## AI use
 
-Claude assisted with planning, experiment design decisions and review. Codex wrote code, ran experiments and verified outputs. The team trained the models from scratch, with no pretrained weights or external data.
+Claude assisted with planning, experiment design decisions, and review. Codex wrote and reorganized code, ran and monitored experiments, and verified results. The models were trained from scratch using the course data.
+
+## Project layout
+
+```text
+.
+├── README.md
+├── reproduce.sh
+├── requirements.txt
+├── scripts/                  # numbered experiment and analysis entry points
+├── src/eventflow/            # models, features, splits, and shared metrics
+├── splits/                  # checked-in machine IDs and validation prefix cuts
+├── results/
+│   ├── experiments.csv       # experiment ledger
+│   ├── cv5_folds.csv         # per-fold model scores
+│   ├── model_progress.csv   # scored milestones and source commits
+│   └── logs/                # raw run logs and archived smoke outputs
+├── reports/
+│   └── figures/
+├── tests/
+├── _old/                    # archived course starter notebook
+└── data/                    # local course CSVs, git-ignored
+```
+
+`.venv/`, `models/`, `predictions/`, and generated caches are local and git-ignored.

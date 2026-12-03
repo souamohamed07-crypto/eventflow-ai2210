@@ -1,4 +1,5 @@
 """Train a GRU with selectable per-step inputs with a machine-level inner stopping split."""
+from importlib import import_module
 import argparse
 import math
 import random
@@ -14,8 +15,10 @@ from sklearn.model_selection import GroupShuffleSplit
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from baselines import append_run
+baseline_tools = import_module("02_baselines")
+append_run = baseline_tools.append_run
 from eventflow.data import CLASSES, ROOT, accuracy, load_events, loss, next_event_examples
+from eventflow.device import training_device
 from eventflow.gru_model import EventGRU
 from eventflow.sequences import sequence_examples
 from eventflow.step_features import INPUTS, StepFeatures, parse_inputs
@@ -82,13 +85,13 @@ def predict(model, loader, device):
     return np.concatenate(probabilities)
 
 
-def write_report(k, suffix, device, history, best_epoch, scores, accuracies, settings):
+def write_report(k, suffix, device, history, best_epoch, scores, accuracies, settings, output_root):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
 
     figure_name = f'gru_training_k{k}{suffix}.png'
-    directory = ROOT / 'reports' / 'figures'
+    directory = output_root / 'reports' / 'figures'
     directory.mkdir(parents=True, exist_ok=True)
     fig, ax = plt.subplots(figsize=(6, 3.5))
     ax.plot(history.epoch, history.inner_train_loss, marker='o', label='Inner train')
@@ -125,7 +128,7 @@ def write_report(k, suffix, device, history, best_epoch, scores, accuracies, set
         f'![Training loss](figures/{figure_name})\n\nConclusion:\n\n' +
         '<br>\n'.join(conclusion) + '\n'
     )
-    (ROOT / 'reports' / f'gru_k{k}{suffix}.md').write_text(report)
+    (output_root / 'reports' / f'gru_k{k}{suffix}.md').write_text(report)
 
 
 def main():
@@ -156,7 +159,8 @@ def main():
     np.random.seed(SEED)
     torch.manual_seed(SEED)
     torch.set_num_threads(4)
-    device = torch.device('mps' if torch.backends.mps.is_available() else 'cpu')
+    device = training_device(cpu_only=args.smoke)
+    output_root = ROOT / 'results' / 'logs' / 'smoke' / 'runs' if args.smoke else ROOT
     print(f'Device: {device}', flush=True)
     # Require saved splits: constructing new cuts would require reading test histories.
     for name in ('train_ids.csv', 'val_ids.csv', 'testlike_cuts.csv'):
@@ -185,9 +189,11 @@ def main():
         inner_ids = rng.choice(inner_ids, min(50, len(inner_ids)), replace=False).tolist()
         val_ids = rng.choice(val_ids, min(100, len(val_ids)), replace=False).tolist()
         events = events[events.sequence_id.isin(fit_ids + inner_ids + val_ids)]
+    split_directory = output_root / 'splits'
+    split_directory.mkdir(parents=True, exist_ok=True)
     for name, ids in (('train', fit_ids), ('inner_val', inner_ids)):
         pd.DataFrame({'sequence_id': ids}).to_csv(
-            ROOT / 'splits' / (f'gru_{name}_ids' + ('_smoke.csv' if args.smoke else '.csv')), index=False)
+            split_directory / (f'gru_{name}_ids' + ('_smoke.csv' if args.smoke else '.csv')), index=False)
     examples = next_event_examples(events)
     train = examples[examples.sequence_id.isin(fit_ids)]
     inner_val = examples[examples.sequence_id.isin(inner_ids)]
@@ -212,7 +218,7 @@ def main():
     best_loss = float('inf')
     stale = 0
     rows = []
-    log_path = ROOT / 'results' / f'gru_training_log_k{args.k}{suffix}.csv'
+    log_path = output_root / 'results' / f'gru_training_log_k{args.k}{suffix}.csv'
     log_path.parent.mkdir(exist_ok=True)
     for epoch in range(1, max_epochs + 1):
         epoch_start = time.perf_counter()
@@ -241,7 +247,7 @@ def main():
                     optimizer='Adam', lr=args.lr, seed=SEED, inner_fraction=.15,
                     patience=2, max_epochs=max_epochs, epochs_used=len(rows),
                     best_epoch=best_epoch, device=str(device), smoke=args.smoke)
-    model_dir = ROOT / 'models'
+    model_dir = output_root / 'models'
     model_dir.mkdir(exist_ok=True)
     torch.save(dict(state_dict=best_weights, classes=list(CLASSES), settings=settings,
                     preprocessing=step_features.state_dict() if step_features is not None else None),
@@ -257,8 +263,10 @@ def main():
                scores, accuracies=accuracies,
                notes=('B-016' if 'timesince' in inputs else 'B-012') +
                      '; inner-machine early stopping; no test evaluation' +
-                     ('; SMOKE pipeline check only' if args.smoke else ''))
-    write_report(args.k, suffix, device, pd.DataFrame(rows), best_epoch, scores, accuracies, settings)
+                     ('; SMOKE pipeline check only' if args.smoke else ''),
+               results_dir=output_root / 'results')
+    write_report(args.k, suffix, device, pd.DataFrame(rows), best_epoch, scores, accuracies,
+                 settings, output_root)
     print(f'Best epoch: {best_epoch}; VAL-ALL loss={scores[0]:.6f}, accuracy={accuracies[0]:.6f}; '
           f'VAL-TESTLIKE loss={scores[1]:.6f}, accuracy={accuracies[1]:.6f}', flush=True)
     print(f'Runtime: {time.perf_counter() - start:.2f}s; smoke={args.smoke}', flush=True)

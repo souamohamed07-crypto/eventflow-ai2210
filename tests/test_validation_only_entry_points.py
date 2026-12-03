@@ -1,9 +1,10 @@
+from importlib import import_module
 import numpy as np
 import pandas as pd
 import pytest
 
-import baselines
-import eda
+baselines = import_module("02_baselines")
+eda = import_module("01_eda")
 from eventflow.data import CLASSES, READINGS
 
 

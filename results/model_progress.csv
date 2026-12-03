@@ -1,0 +1,15 @@
+milestone,val_all,val_testlike,accuracy,source_commit,group
+Uniform guess,2.639057,2.639057,0.05057000,0577e3b,Course reference
+Transition table,1.838629,1.738609,0.41987000,0577e3b,Course reference
+Template logistic regression,1.790722,1.695996,0.43953000,0577e3b,Course reference
+Trees · 30 events,1.585985,1.501982,0.49392000,145e45f,Model
+Tuned trees · 30 events,1.567182,1.492513,0.49624000,30ad573,Model
+Tuned trees · time and current row,1.526387,1.448089,0.50617000,b199b6d,Model
+GRU · events only,1.515271,1.447306,0.50726000,6486a02,Model
+GRU · events + gap,1.495206,1.422658,0.51197000,e95ea37,Model
+"GRU · + gap, sensors and categories",1.481304,1.403923,0.51582000,e95ea37,Model
+Transformer · events only,1.532523,1.458740,0.50282000,6486a02,Model
+Transformer · wide tuned,1.488571,1.422810,0.51573000,40f43bc,Model
+Ensemble · original deep pair,1.474748,1.399666,0.51881000,422ae8d,Ensemble
+Ensemble · wide deep pair,1.472769,1.400027,0.51898000,e747e70,Ensemble
+Ensemble · trees + deep pair,1.472572,1.399480,0.51926000,e747e70,Ensemble

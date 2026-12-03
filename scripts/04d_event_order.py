@@ -1,4 +1,5 @@
 """Measure how much ordered event identities help as history length grows."""
+from importlib import import_module
 from pathlib import Path
 import argparse
 import csv
@@ -9,8 +10,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from baselines import append_run, logistic_probabilities
-from last_events_experiment import SETTINGS
+baseline_tools = import_module("02_baselines")
+append_run = baseline_tools.append_run
+logistic_probabilities = baseline_tools.logistic_probabilities
+last_events = import_module("04a_last_events")
+SETTINGS = last_events.SETTINGS
 from eventflow.data import ROOT, accuracy, load_events, loss, next_event_examples
 from eventflow.features import add_event_lags
 from eventflow.split import load_or_create_splits, testlike_examples

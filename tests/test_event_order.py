@@ -1,8 +1,10 @@
 """Guard the event-only experiment's input boundary and prefix handling."""
+from importlib import import_module
 import pandas as pd
 import pytest
 
-from event_order_experiment import event_only_features
+event_order = import_module("04d_event_order")
+event_only_features = event_order.event_only_features
 from eventflow.data import next_event_examples
 from eventflow.split import testlike_examples as select_cuts
 

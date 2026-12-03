@@ -1,12 +1,17 @@
 """Compare three feature sets at the frozen B-008 tuned tree settings."""
+import argparse
+from importlib import import_module
 import time
 
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 
 # The B-006 feature helper also puts src on the import path.
-from event_order_experiment import event_only_features
-from baselines import append_run, logistic_probabilities
+event_order = import_module("04d_event_order")
+event_only_features = event_order.event_only_features
+baseline_tools = import_module("02_baselines")
+append_run = baseline_tools.append_run
+logistic_probabilities = baseline_tools.logistic_probabilities
 from eventflow.data import CLASSES, READINGS, ROOT, accuracy, load_events, loss, next_event_examples
 from eventflow.features import add_recent_gaps, add_time_since
 from eventflow.impute import SensorImputer
@@ -76,6 +81,7 @@ def write_report(rows):
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
     start = time.perf_counter()
     for name in ('train_ids.csv', 'val_ids.csv', 'testlike_cuts.csv'):
         if not (ROOT / 'splits' / name).exists():

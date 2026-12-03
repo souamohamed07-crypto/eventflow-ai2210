@@ -1,4 +1,6 @@
 """Compare sensor filling with the unchanged B-001 current-row classifier."""
+import argparse
+from importlib import import_module
 from pathlib import Path
 import sys
 import time
@@ -6,7 +8,10 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 import numpy as np
 import pandas as pd
-from baselines import append_run, logistic, logistic_probabilities
+baseline_tools = import_module("02_baselines")
+append_run = baseline_tools.append_run
+logistic = baseline_tools.logistic
+logistic_probabilities = baseline_tools.logistic_probabilities
 from eventflow.data import READINGS, ROOT, load_events, loss, next_event_examples
 from eventflow.impute import SensorImputer
 from eventflow.split import SEED, load_or_create_splits, testlike_examples
@@ -43,6 +48,7 @@ def markdown_table(frame):
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
     start = time.perf_counter()
     events = load_events()
     # Require B-001's saved splits so even test event histories are never read.

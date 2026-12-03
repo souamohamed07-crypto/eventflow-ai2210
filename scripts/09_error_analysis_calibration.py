@@ -1,4 +1,5 @@
 """Run the B-014 validation-only deep-model analysis on CPU."""
+from importlib import import_module
 import argparse
 from pathlib import Path
 import sys
@@ -12,7 +13,8 @@ import pandas as pd
 import torch
 from sklearn.metrics import confusion_matrix
 
-from baselines import append_run
+baseline_tools = import_module("02_baselines")
+append_run = baseline_tools.append_run
 from eventflow.analysis import (
     choose_gru_weight, example_losses, fit_temperature, reliability, temperature_scale,
 )
