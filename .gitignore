@@ -8,3 +8,5 @@ cache/
 models/
 *.parquet
 .DS_Store
+
+/predictions/

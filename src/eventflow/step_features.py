@@ -82,3 +82,17 @@ class StepFeatures:
             state['global_medians'] = self.imputer.global_medians.to_dict()
             state['event_medians'] = self.imputer.event_medians.to_dict()
         return state
+
+    @classmethod
+    def from_state_dict(cls, state):
+        """Restore training-fitted statistics and vocabularies without refitting."""
+        features = cls(state['inputs'])
+        features.mean = np.asarray(state['mean'], dtype=np.float64)
+        features.std = np.asarray(state['std'], dtype=np.float64)
+        features.vocabularies = state['vocabularies']
+        features.category_sizes = state['category_sizes']
+        if 'sensors' in features.inputs:
+            features.imputer = SensorImputer(SENSORS)
+            features.imputer.global_medians = pd.Series(state['global_medians'], dtype=float)
+            features.imputer.event_medians = pd.DataFrame(state['event_medians'], dtype=float)
+        return features
