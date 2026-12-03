@@ -1,0 +1,63 @@
+# Event generation on validation machines
+
+The events-only GRU uses a 30-event rolling window and the epoch-25 B-010 checkpoint. We sampled 200 validation machines and used saved test-like cut lengths between 90 and 250 events. Each cut leaves 20 observed events. The Markov table uses TRAIN machines with additive smoothing α = 10. All comparisons use seed 2210. The held-out test files were not read.
+
+## Diagnostics
+
+JS is Jensen–Shannon divergence in bits, measured against 2,000 random real validation windows. The 200 true continuations give a comparison at the matched cuts. The CSV includes JS against both real pools. Distinct ratios divide unique n-grams by total n-grams, so they depend on pool size. Hamming is the mean fraction of positions that differ within a prefix, where repeats exist. Train overlap is the share of observed n-gram occurrences present in TRAIN windows.
+
+| Method | Event JS | Bigram JS | Trigram JS | Run-length JS | Distinct-1 | Distinct-2 | Distinct-3 | Within-prefix Hamming | Train 10-gram overlap | Train 20-gram overlap |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Real (matched) | 0.002 | 0.013 | 0.107 | 0.001 | 0.004 | 0.048 | 0.241 | — | 0.309 | 0.005 |
+| Real (random) | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.005 | 0.058 | — | 0.297 | 0.015 |
+| GRU T=1.0 | 0.000 | 0.003 | 0.031 | 0.000 | 0.000 | 0.005 | 0.058 | 0.743 | 0.284 | 0.007 |
+| GRU T=0.7 | 0.013 | 0.035 | 0.076 | 0.011 | 0.000 | 0.005 | 0.041 | 0.626 | 0.546 | 0.056 |
+| GRU greedy | 0.114 | 0.334 | 0.477 | 0.205 | 0.003 | 0.011 | 0.020 | — | 0.972 | 0.390 |
+| Markov | 0.000 | 0.002 | 0.065 | 0.003 | 0.000 | 0.005 | 0.058 | 0.847 | 0.144 | 0.003 |
+
+### Mean observed run length by event
+
+| Method | COMPONENT_REPLACED | CONTROL_ALERT | COOLING_ACTIVATED | COOLING_FAULT | EMERGENCY_STOP | LOAD_DECREASE | LOAD_INCREASE | MAINTENANCE_CHECK | PRESSURE_WARNING | RECOVERY | ROUTINE_CHECK | SENSOR_RESET | TEMP_WARNING | VIBRATION_WARNING |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Real (matched) | 1.097 | 1.033 | 1.101 | 2.179 | 1.289 | 1.064 | 1.067 | 1.152 | 1.034 | 3.414 | 1.083 | 1.377 | 1.638 | 1.495 |
+| Real (random) | 1.143 | 1.026 | 1.107 | 2.138 | 1.224 | 1.070 | 1.067 | 1.182 | 1.037 | 3.305 | 1.039 | 1.304 | 1.593 | 1.351 |
+| GRU T=1.0 | 1.142 | 1.019 | 1.111 | 2.053 | 1.212 | 1.047 | 1.063 | 1.167 | 1.021 | 3.168 | 1.031 | 1.335 | 1.594 | 1.385 |
+| GRU T=0.7 | 1.175 | 1.034 | 1.104 | 3.166 | 1.281 | 1.044 | 1.081 | 1.188 | 1.015 | 5.132 | 1.039 | 1.865 | 2.193 | 1.700 |
+| GRU greedy | 1.556 | — | 1.000 | 10.207 | 7.625 | 1.143 | 1.027 | 1.444 | — | 12.482 | — | 13.000 | 13.855 | 5.263 |
+| Markov | 1.113 | 1.014 | 1.105 | 2.191 | 1.224 | 1.041 | 1.079 | 1.166 | 1.033 | 3.309 | 1.060 | 1.333 | 1.567 | 1.379 |
+
+## Examples
+
+### Prefix 1
+
+- **Last 10 events** LOAD_DECREASE → VIBRATION_WARNING → VIBRATION_WARNING → PRESSURE_WARNING → VIBRATION_WARNING → TEMP_WARNING → COMPONENT_REPLACED → TEMP_WARNING → LOAD_DECREASE → SENSOR_RESET
+- **Real next 20** MAINTENANCE_CHECK → PRESSURE_WARNING → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → MAINTENANCE_CHECK → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → VIBRATION_WARNING → TEMP_WARNING → MAINTENANCE_CHECK → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → MAINTENANCE_CHECK → TEMP_WARNING
+- **GRU T=1.0** MAINTENANCE_CHECK → MAINTENANCE_CHECK → SENSOR_RESET → MAINTENANCE_CHECK → RECOVERY → TEMP_WARNING → VIBRATION_WARNING → TEMP_WARNING → RECOVERY → EMERGENCY_STOP → VIBRATION_WARNING → VIBRATION_WARNING → RECOVERY → MAINTENANCE_CHECK → COOLING_ACTIVATED → RECOVERY → RECOVERY → MAINTENANCE_CHECK → LOAD_INCREASE → TEMP_WARNING
+- **GRU T=0.7** MAINTENANCE_CHECK → MAINTENANCE_CHECK → TEMP_WARNING → MAINTENANCE_CHECK → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → MAINTENANCE_CHECK → COOLING_ACTIVATED → MAINTENANCE_CHECK → RECOVERY → MAINTENANCE_CHECK → LOAD_INCREASE → TEMP_WARNING
+
+### Prefix 2
+
+- **Last 10 events** MAINTENANCE_CHECK → RECOVERY → RECOVERY → RECOVERY → RECOVERY → RECOVERY → RECOVERY → RECOVERY → RECOVERY → LOAD_INCREASE
+- **Real next 20** SENSOR_RESET → RECOVERY → MAINTENANCE_CHECK → ROUTINE_CHECK → PRESSURE_WARNING → RECOVERY → RECOVERY → MAINTENANCE_CHECK → RECOVERY → RECOVERY → RECOVERY → LOAD_INCREASE → SENSOR_RESET → RECOVERY → COMPONENT_REPLACED → RECOVERY → RECOVERY → RECOVERY → RECOVERY → RECOVERY
+- **GRU T=1.0** PRESSURE_WARNING → COOLING_ACTIVATED → EMERGENCY_STOP → EMERGENCY_STOP → EMERGENCY_STOP → EMERGENCY_STOP → EMERGENCY_STOP → MAINTENANCE_CHECK → COMPONENT_REPLACED → RECOVERY → RECOVERY → RECOVERY → RECOVERY → VIBRATION_WARNING → TEMP_WARNING → MAINTENANCE_CHECK → MAINTENANCE_CHECK → RECOVERY → RECOVERY → RECOVERY
+- **GRU T=0.7** RECOVERY → ROUTINE_CHECK → EMERGENCY_STOP → EMERGENCY_STOP → EMERGENCY_STOP → EMERGENCY_STOP → EMERGENCY_STOP → MAINTENANCE_CHECK → COMPONENT_REPLACED → RECOVERY → RECOVERY → RECOVERY → RECOVERY → VIBRATION_WARNING → RECOVERY → RECOVERY → MAINTENANCE_CHECK → RECOVERY → RECOVERY → RECOVERY
+
+### Prefix 3
+
+- **Last 10 events** RECOVERY → RECOVERY → RECOVERY → RECOVERY → RECOVERY → RECOVERY → RECOVERY → RECOVERY → RECOVERY → LOAD_INCREASE
+- **Real next 20** RECOVERY → LOAD_DECREASE → MAINTENANCE_CHECK → LOAD_DECREASE → LOAD_DECREASE → COOLING_ACTIVATED → VIBRATION_WARNING → VIBRATION_WARNING → VIBRATION_WARNING → VIBRATION_WARNING → MAINTENANCE_CHECK → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → TEMP_WARNING → COMPONENT_REPLACED → TEMP_WARNING → SENSOR_RESET → LOAD_DECREASE → TEMP_WARNING
+- **GRU T=1.0** LOAD_INCREASE → RECOVERY → SENSOR_RESET → VIBRATION_WARNING → LOAD_DECREASE → VIBRATION_WARNING → MAINTENANCE_CHECK → MAINTENANCE_CHECK → VIBRATION_WARNING → VIBRATION_WARNING → COMPONENT_REPLACED → RECOVERY → RECOVERY → RECOVERY → RECOVERY → TEMP_WARNING → COOLING_FAULT → MAINTENANCE_CHECK → PRESSURE_WARNING → RECOVERY
+- **GRU T=0.7** LOAD_INCREASE → RECOVERY → VIBRATION_WARNING → VIBRATION_WARNING → MAINTENANCE_CHECK → VIBRATION_WARNING → VIBRATION_WARNING → MAINTENANCE_CHECK → VIBRATION_WARNING → VIBRATION_WARNING → VIBRATION_WARNING → MAINTENANCE_CHECK → VIBRATION_WARNING → TEMP_WARNING → VIBRATION_WARNING → TEMP_WARNING → COOLING_FAULT → MAINTENANCE_CHECK → PRESSURE_WARNING → MAINTENANCE_CHECK
+
+## Conclusion
+
+- Markov came closest to the real event mix among generators (JS 0.000).
+- Markov came closest on adjacent event pairs (JS 0.002).
+- GRU T=1.0 came closest on event triples (JS 0.031).
+- GRU T=1.0 best matched the lengths of repeated-event streaks (JS 0.000).
+- Within a prefix, normal GRU rollouts differed at 74.3% of positions and cooler rollouts at 62.6%.
+- Whole 20-event duplicates of TRAIN windows occurred in 0.8% of normal GRU draws and 5.6% of cooler draws.
+
+![Event frequencies](figures/generation_frequencies.png)
+
+![Run lengths](figures/generation_run_lengths.png)
