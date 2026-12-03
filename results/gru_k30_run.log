@@ -1,0 +1,20 @@
+Device: mps
+Machines: train=4420, inner-val=780, val=1300; examples: train=812756, inner-val=143866, val=240841
+Epoch 1: inner-train=1.670628, inner-val=1.606442, time=30.48s
+Epoch 2: inner-train=1.585836, inner-val=1.576404, time=27.82s
+Epoch 3: inner-train=1.564958, inner-val=1.563268, time=27.65s
+Epoch 4: inner-train=1.553903, inner-val=1.553743, time=29.13s
+Epoch 5: inner-train=1.546504, inner-val=1.548911, time=27.91s
+Epoch 6: inner-train=1.541222, inner-val=1.543254, time=27.63s
+Epoch 7: inner-train=1.536619, inner-val=1.539490, time=27.73s
+Epoch 8: inner-train=1.532639, inner-val=1.536540, time=27.64s
+Epoch 9: inner-train=1.529003, inner-val=1.533314, time=27.78s
+Epoch 10: inner-train=1.525657, inner-val=1.530409, time=27.66s
+Epoch 11: inner-train=1.522516, inner-val=1.527310, time=27.90s
+Epoch 12: inner-train=1.519660, inner-val=1.524877, time=28.07s
+Epoch 13: inner-train=1.517337, inner-val=1.522938, time=28.22s
+Epoch 14: inner-train=1.515420, inner-val=1.521222, time=28.23s
+Epoch 15: inner-train=1.513494, inner-val=1.520936, time=28.88s
+Matplotlib is building the font cache; this may take a moment.
+Best epoch: 15; VAL-ALL loss=1.522296, accuracy=0.505931; VAL-TESTLIKE loss=1.455821, accuracy=0.535502
+Runtime: 439.11s; smoke=False
