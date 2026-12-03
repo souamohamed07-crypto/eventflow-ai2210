@@ -1,0 +1,144 @@
+Device: mps
+fold 0: train=5,200; inner-fit=4,420; inner-val=780; holdout=1,300; cuts=5,183
+Epoch 1: inner-train=1.655068; inner-val=1.586248; time=52.47s
+Epoch 2: inner-train=1.563556; inner-val=1.556746; time=51.34s
+Epoch 3: inner-train=1.541690; inner-val=1.539634; time=57.79s
+Epoch 4: inner-train=1.528560; inner-val=1.529256; time=61.41s
+Epoch 5: inner-train=1.519293; inner-val=1.523874; time=60.32s
+Epoch 6: inner-train=1.512381; inner-val=1.518374; time=60.18s
+Epoch 7: inner-train=1.506640; inner-val=1.512071; time=58.29s
+Epoch 8: inner-train=1.501727; inner-val=1.510394; time=58.10s
+Epoch 9: inner-train=1.496724; inner-val=1.504559; time=57.68s
+Epoch 10: inner-train=1.492270; inner-val=1.501163; time=57.04s
+Epoch 11: inner-train=1.488472; inner-val=1.496489; time=56.21s
+Epoch 12: inner-train=1.484762; inner-val=1.497056; time=57.09s
+Epoch 13: inner-train=1.481432; inner-val=1.492347; time=56.64s
+Epoch 14: inner-train=1.478384; inner-val=1.488971; time=56.92s
+Epoch 15: inner-train=1.476151; inner-val=1.488104; time=58.70s
+Epoch 16: inner-train=1.473720; inner-val=1.485923; time=50.13s
+Epoch 17: inner-train=1.472184; inner-val=1.486471; time=57.96s
+Epoch 18: inner-train=1.470756; inner-val=1.483759; time=57.70s
+Epoch 19: inner-train=1.469260; inner-val=1.483293; time=58.60s
+Epoch 20: inner-train=1.468246; inner-val=1.482396; time=58.03s
+Epoch 21: inner-train=1.467018; inner-val=1.482615; time=57.50s
+Epoch 22: inner-train=1.465900; inner-val=1.481264; time=57.94s
+Epoch 23: inner-train=1.465901; inner-val=1.482782; time=57.48s
+Epoch 24: inner-train=1.465380; inner-val=1.479918; time=57.52s
+Epoch 25: inner-train=1.465563; inner-val=1.482761; time=56.78s
+Epoch 26: inner-train=1.463052; inner-val=1.479496; time=56.45s
+Epoch 27: inner-train=1.461712; inner-val=1.478595; time=56.86s
+Epoch 28: inner-train=1.461854; inner-val=1.480105; time=55.97s
+Epoch 29: inner-train=1.461094; inner-val=1.479212; time=55.71s
+Finished gru fold 0: {'model': 'gru', 'fold': 0, 'best_epoch': 27, 'val_all_loss': 1.4799197912216187, 'val_testlike_loss': 1.4035861492156982, 'val_all_accuracy': 0.5166105438858002, 'val_testlike_accuracy': 0.553926297511094}; runtime=1668.62s
+Device: mps
+fold 1: train=5,200; inner-fit=4,420; inner-val=780; holdout=1,300; cuts=5,212
+Epoch 1: inner-train=1.656248; inner-val=1.582861; time=60.42s
+Epoch 2: inner-train=1.564287; inner-val=1.552769; time=58.70s
+Epoch 3: inner-train=1.542299; inner-val=1.536308; time=58.83s
+Epoch 4: inner-train=1.528941; inner-val=1.527245; time=58.65s
+Epoch 5: inner-train=1.519641; inner-val=1.519479; time=57.77s
+Epoch 6: inner-train=1.512679; inner-val=1.514062; time=57.93s
+Epoch 7: inner-train=1.506520; inner-val=1.509769; time=57.42s
+Epoch 8: inner-train=1.501149; inner-val=1.506556; time=48.56s
+Epoch 9: inner-train=1.496073; inner-val=1.501083; time=57.69s
+Epoch 10: inner-train=1.491860; inner-val=1.497846; time=57.38s
+Epoch 11: inner-train=1.487583; inner-val=1.494698; time=57.15s
+Epoch 12: inner-train=1.483860; inner-val=1.493648; time=56.86s
+Epoch 13: inner-train=1.480996; inner-val=1.490226; time=56.94s
+Epoch 14: inner-train=1.478193; inner-val=1.486648; time=56.82s
+Epoch 15: inner-train=1.475740; inner-val=1.486599; time=56.97s
+Epoch 16: inner-train=1.474178; inner-val=1.486700; time=59.31s
+Epoch 17: inner-train=1.472136; inner-val=1.483299; time=58.66s
+Epoch 18: inner-train=1.470740; inner-val=1.481028; time=58.38s
+Epoch 19: inner-train=1.469281; inner-val=1.481110; time=58.78s
+Epoch 20: inner-train=1.468180; inner-val=1.478318; time=58.61s
+Epoch 21: inner-train=1.467127; inner-val=1.479549; time=58.29s
+Epoch 22: inner-train=1.466446; inner-val=1.478407; time=57.60s
+Finished gru fold 1: {'model': 'gru', 'fold': 1, 'best_epoch': 20, 'val_all_loss': 1.4789232015609741, 'val_testlike_loss': 1.4369549751281738, 'val_all_accuracy': 0.5182251262451069, 'val_testlike_accuracy': 0.5418265541059094}; runtime=1285.99s
+Device: mps
+fold 2: train=5,200; inner-fit=4,420; inner-val=780; holdout=1,300; cuts=5,223
+Epoch 1: inner-train=1.656340; inner-val=1.581330; time=59.38s
+Epoch 2: inner-train=1.565928; inner-val=1.549481; time=57.65s
+Epoch 3: inner-train=1.544031; inner-val=1.535027; time=57.94s
+Epoch 4: inner-train=1.530507; inner-val=1.524886; time=48.10s
+Epoch 5: inner-train=1.521099; inner-val=1.519658; time=57.69s
+Epoch 6: inner-train=1.514113; inner-val=1.512871; time=56.46s
+Epoch 7: inner-train=1.508318; inner-val=1.508493; time=57.23s
+Epoch 8: inner-train=1.503102; inner-val=1.507835; time=56.15s
+Epoch 9: inner-train=1.498593; inner-val=1.504015; time=59.79s
+Epoch 10: inner-train=1.494190; inner-val=1.497961; time=58.46s
+Epoch 11: inner-train=1.490051; inner-val=1.494921; time=58.48s
+Epoch 12: inner-train=1.486289; inner-val=1.491268; time=58.85s
+Epoch 13: inner-train=1.482837; inner-val=1.487748; time=58.21s
+Epoch 14: inner-train=1.480041; inner-val=1.487459; time=57.74s
+Epoch 15: inner-train=1.477691; inner-val=1.483707; time=58.26s
+Epoch 16: inner-train=1.475278; inner-val=1.481037; time=49.38s
+Epoch 17: inner-train=1.473416; inner-val=1.480965; time=57.53s
+Epoch 18: inner-train=1.471900; inner-val=1.478999; time=57.85s
+Epoch 19: inner-train=1.470249; inner-val=1.477531; time=57.50s
+Epoch 20: inner-train=1.469128; inner-val=1.477417; time=57.73s
+Epoch 21: inner-train=1.468130; inner-val=1.476534; time=58.25s
+Epoch 22: inner-train=1.466709; inner-val=1.475470; time=57.38s
+Epoch 23: inner-train=1.465613; inner-val=1.477173; time=55.92s
+Epoch 24: inner-train=1.464828; inner-val=1.475450; time=42.98s
+Epoch 25: inner-train=1.463815; inner-val=1.475179; time=43.07s
+Epoch 26: inner-train=1.462961; inner-val=1.473043; time=42.90s
+Epoch 27: inner-train=1.462005; inner-val=1.474909; time=43.16s
+Epoch 28: inner-train=1.461614; inner-val=1.472106; time=43.13s
+Epoch 29: inner-train=1.460937; inner-val=1.473647; time=43.02s
+Epoch 30: inner-train=1.460323; inner-val=1.472360; time=43.12s
+Finished gru fold 2: {'model': 'gru', 'fold': 2, 'best_epoch': 28, 'val_all_loss': 1.4770244359970093, 'val_testlike_loss': 1.451507329940796, 'val_all_accuracy': 0.5163275517011341, 'val_testlike_accuracy': 0.5295807007466973}; runtime=1629.44s
+Device: mps
+fold 3: train=5,200; inner-fit=4,420; inner-val=780; holdout=1,300; cuts=5,172
+Epoch 1: inner-train=1.656958; inner-val=1.583219; time=44.20s
+Epoch 2: inner-train=1.565968; inner-val=1.554733; time=43.38s
+Epoch 3: inner-train=1.544453; inner-val=1.540556; time=43.17s
+Epoch 4: inner-train=1.531535; inner-val=1.531209; time=43.22s
+Epoch 5: inner-train=1.522518; inner-val=1.522739; time=43.27s
+Epoch 6: inner-train=1.515541; inner-val=1.517574; time=43.24s
+Epoch 7: inner-train=1.509400; inner-val=1.513677; time=43.08s
+Epoch 8: inner-train=1.504058; inner-val=1.508719; time=36.62s
+Epoch 9: inner-train=1.499319; inner-val=1.505602; time=29.16s
+Epoch 10: inner-train=1.494554; inner-val=1.500556; time=29.04s
+Epoch 11: inner-train=1.490483; inner-val=1.497379; time=28.90s
+Epoch 12: inner-train=1.486711; inner-val=1.494926; time=28.93s
+Epoch 13: inner-train=1.483338; inner-val=1.491643; time=28.84s
+Epoch 14: inner-train=1.480340; inner-val=1.488971; time=29.43s
+Epoch 15: inner-train=1.477811; inner-val=1.487573; time=29.02s
+Epoch 16: inner-train=1.475806; inner-val=1.486800; time=29.10s
+Epoch 17: inner-train=1.474660; inner-val=1.484284; time=29.02s
+Epoch 18: inner-train=1.473422; inner-val=1.485819; time=29.10s
+Epoch 19: inner-train=1.471319; inner-val=1.482053; time=29.09s
+Epoch 20: inner-train=1.469946; inner-val=1.482862; time=29.34s
+Epoch 21: inner-train=1.470308; inner-val=1.482507; time=29.22s
+Finished gru fold 3: {'model': 'gru', 'fold': 3, 'best_epoch': 19, 'val_all_loss': 1.4753581285476685, 'val_testlike_loss': 1.4457451105117798, 'val_all_accuracy': 0.5182764463810215, 'val_testlike_accuracy': 0.5315158546017015}; runtime=728.81s
+Device: mps
+fold 4: train=5,200; inner-fit=4,420; inner-val=780; holdout=1,300; cuts=5,175
+Epoch 1: inner-train=1.656901; inner-val=1.583211; time=29.41s
+Epoch 2: inner-train=1.565266; inner-val=1.556868; time=28.78s
+Epoch 3: inner-train=1.543341; inner-val=1.539381; time=28.98s
+Epoch 4: inner-train=1.529744; inner-val=1.530287; time=28.79s
+Epoch 5: inner-train=1.520029; inner-val=1.525470; time=29.01s
+Epoch 6: inner-train=1.512862; inner-val=1.518101; time=28.87s
+Epoch 7: inner-train=1.506945; inner-val=1.512024; time=29.03s
+Epoch 8: inner-train=1.501548; inner-val=1.508979; time=28.98s
+Epoch 9: inner-train=1.496944; inner-val=1.506277; time=28.96s
+Epoch 10: inner-train=1.492388; inner-val=1.500849; time=28.81s
+Epoch 11: inner-train=1.488455; inner-val=1.498855; time=28.99s
+Epoch 12: inner-train=1.484910; inner-val=1.496142; time=28.86s
+Epoch 13: inner-train=1.482024; inner-val=1.492313; time=28.99s
+Epoch 14: inner-train=1.479343; inner-val=1.491686; time=28.79s
+Epoch 15: inner-train=1.476984; inner-val=1.488598; time=29.02s
+Epoch 16: inner-train=1.474886; inner-val=1.486136; time=28.80s
+Epoch 17: inner-train=1.472970; inner-val=1.487654; time=28.98s
+Epoch 18: inner-train=1.471693; inner-val=1.485233; time=28.93s
+Epoch 19: inner-train=1.470389; inner-val=1.484870; time=28.99s
+Epoch 20: inner-train=1.469109; inner-val=1.484245; time=28.89s
+Epoch 21: inner-train=1.467827; inner-val=1.485089; time=29.06s
+Epoch 22: inner-train=1.466756; inner-val=1.483455; time=28.90s
+Epoch 23: inner-train=1.466096; inner-val=1.482631; time=28.85s
+Epoch 24: inner-train=1.465212; inner-val=1.480744; time=28.88s
+Epoch 25: inner-train=1.464157; inner-val=1.480328; time=29.09s
+Epoch 26: inner-train=1.463575; inner-val=1.480967; time=29.12s
+Epoch 27: inner-train=1.463141; inner-val=1.481059; time=29.04s
+Finished gru fold 4: {'model': 'gru', 'fold': 4, 'best_epoch': 25, 'val_all_loss': 1.4791841506958008, 'val_testlike_loss': 1.4519892930984497, 'val_all_accuracy': 0.5167388752177746, 'val_testlike_accuracy': 0.5350724637681159}; runtime=790.65s
