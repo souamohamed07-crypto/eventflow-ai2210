@@ -1,0 +1,25 @@
+Device: cpu
+fold 0: train=5,200; inner-fit=4,420; inner-val=780; holdout=1,300; cuts=5,183
+Fitting T2 trees on 5200 fit machines and 956,622 rows
+Tree fit complete
+Finished trees fold 0: {'model': 'trees', 'fold': 0, 'best_epoch': '', 'val_all_loss': 1.5263868755342487, 'val_testlike_loss': 1.4475320285090403, 'val_all_accuracy': 0.5061721218563284, 'val_testlike_accuracy': 0.5435076210688791}; runtime=816.99s
+Device: cpu
+fold 1: train=5,200; inner-fit=4,420; inner-val=780; holdout=1,300; cuts=5,212
+Fitting T2 trees on 5200 fit machines and 959,632 rows
+Tree fit complete
+Finished trees fold 1: {'model': 'trees', 'fold': 1, 'best_epoch': '', 'val_all_loss': 1.5241916506640147, 'val_testlike_loss': 1.4790537787582057, 'val_all_accuracy': 0.5067716151384807, 'val_testlike_accuracy': 0.5301227935533385}; runtime=890.11s
+Device: cpu
+fold 2: train=5,200; inner-fit=4,420; inner-val=780; holdout=1,300; cuts=5,223
+Fitting T2 trees on 5200 fit machines and 957,623 rows
+Tree fit complete
+Finished trees fold 2: {'model': 'trees', 'fold': 2, 'best_epoch': '', 'val_all_loss': 1.524695878005857, 'val_testlike_loss': 1.492094231262437, 'val_all_accuracy': 0.5047406604402935, 'val_testlike_accuracy': 0.5249856404365307}; runtime=877.01s
+Device: cpu
+fold 3: train=5,200; inner-fit=4,420; inner-val=780; holdout=1,300; cuts=5,172
+Fitting T2 trees on 5200 fit machines and 957,865 rows
+Tree fit complete
+Finished trees fold 3: {'model': 'trees', 'fold': 3, 'best_epoch': '', 'val_all_loss': 1.519868014898709, 'val_testlike_loss': 1.4870738433134782, 'val_all_accuracy': 0.5080760273458043, 'val_testlike_accuracy': 0.5210750193348801}; runtime=879.61s
+Device: cpu
+fold 4: train=5,200; inner-fit=4,420; inner-val=780; holdout=1,300; cuts=5,175
+Fitting T2 trees on 5200 fit machines and 958,110 rows
+Tree fit complete
+Finished trees fold 4: {'model': 'trees', 'fold': 4, 'best_epoch': '', 'val_all_loss': 1.5255324347243375, 'val_testlike_loss': 1.4873402830538238, 'val_all_accuracy': 0.5047691067168575, 'val_testlike_accuracy': 0.5244444444444445}; runtime=872.33s
