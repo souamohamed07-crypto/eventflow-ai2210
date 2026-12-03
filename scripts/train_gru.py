@@ -18,7 +18,7 @@ from baselines import append_run
 from eventflow.data import CLASSES, ROOT, accuracy, load_events, loss, next_event_examples
 from eventflow.gru_model import EventGRU
 from eventflow.sequences import sequence_examples
-from eventflow.step_features import StepFeatures, parse_inputs
+from eventflow.step_features import INPUTS, StepFeatures, parse_inputs
 from eventflow.split import SEED, load_or_create_splits, testlike_examples
 
 
@@ -130,7 +130,7 @@ def write_report(k, suffix, device, history, best_epoch, scores, accuracies, set
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--inputs', default='events', help='Comma list: events, gap, sensors, categories')
+    parser.add_argument('--inputs', default='events', help='Comma list: ' + ', '.join(INPUTS))
     parser.add_argument('--k', type=int, default=30)
     parser.add_argument('--max-epochs', type=int, default=15)
     parser.add_argument('--embed', type=int, default=16)
@@ -255,7 +255,8 @@ def main():
     accuracies = (accuracy(val.target, probabilities), accuracy(testlike.target, prefix_probabilities))
     append_run('gru', f'last {args.k} events; inputs={input_name}', str(settings),
                scores, accuracies=accuracies,
-               notes='B-012; inner-machine early stopping; no test evaluation' +
+               notes=('B-016' if 'timesince' in inputs else 'B-012') +
+                     '; inner-machine early stopping; no test evaluation' +
                      ('; SMOKE pipeline check only' if args.smoke else ''))
     write_report(args.k, suffix, device, pd.DataFrame(rows), best_epoch, scores, accuracies, settings)
     print(f'Best epoch: {best_epoch}; VAL-ALL loss={scores[0]:.6f}, accuracy={accuracies[0]:.6f}; '
