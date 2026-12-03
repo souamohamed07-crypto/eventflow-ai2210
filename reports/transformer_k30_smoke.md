@@ -1,0 +1,26 @@
+# Transformer k=30
+
+SMOKE subset (pipeline check only). Device: **cpu**.
+
+Inputs are the current event and up to k-1 earlier events within the same machine, left-padded with zero. Class IDs follow the fixed CLASSES order. The inner holdout is 15% of TRAIN machines (seed 2210); main validation is excluded from training and stopping. No test data is read.
+
+Trainable parameters: GRU **16,894**; Transformer **70,862** (k=30).
+
+Settings: `{'k': 30, 'embedding': 64, 'heads': 4, 'feedforward': 128, 'layers': 2, 'dropout': 0.1, 'norm_first': True, 'batch_size': 1024, 'optimizer': 'AdamW', 'lr': 0.0005, 'weight_decay': 0.01, 'gradient_clip': 1.0, 'gru_parameters': 16894, 'transformer_parameters': 70862, 'seed': 2210, 'inner_fraction': 0.15, 'patience': 2, 'max_epochs': 1, 'epochs_used': 1, 'best_epoch': 1, 'device': 'cpu', 'smoke': True}`. Best epoch: 1. Training loss averages batch losses while weights change; inner-validation loss uses the weights at the end of each epoch. Patience is 2 epochs.
+
+| Model | VAL-ALL loss | VAL-TESTLIKE loss | VAL-ALL accuracy | VAL-TESTLIKE accuracy |
+| --- | ---: | ---: | ---: | ---: |
+| Transformer k=30 | 1.820894 | 1.776551 | 0.436099 | 0.491228 |
+| GRU k=30 (full reference) | 1.522296 | 1.455821 | 0.505931 | 0.535502 |
+| Events-only trees k=30 | 1.585985 | 1.501982 | 0.493923 | — |
+
+Tree and GRU scores are supplied full-validation references; smoke uses fewer machines.
+
+![Training loss](figures/transformer_training_k30_smoke.png)
+
+Conclusion:
+
+The best inner-validation epoch was 1 of 1 on cpu.<br>
+VAL-ALL loss is 1.820894, higher than the k=30 tree reference.<br>
+VAL-TESTLIKE loss is 1.776551; its accuracy is 0.491228.<br>
+This smoke subset checks execution only; it cannot establish model quality.

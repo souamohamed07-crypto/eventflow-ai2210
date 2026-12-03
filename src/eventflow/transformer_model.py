@@ -1,0 +1,35 @@
+"""Small event-only Transformer trained from scratch."""
+import torch
+from torch import nn
+
+
+class EventTransformer(nn.Module):
+    def __init__(self, k=30):
+        super().__init__()
+        if k < 1:
+            raise ValueError('k must be positive')
+        self.k = k
+        # Event IDs 1..14 follow CLASSES; zero is left padding.
+        self.embedding = nn.Embedding(15, 64, padding_idx=0)
+        # Learned positions distinguish older events from the current event.
+        self.positions = nn.Embedding(k, 64)
+        layer = nn.TransformerEncoderLayer(
+            d_model=64, nhead=4, dim_feedforward=128, dropout=0.1,
+            batch_first=True, norm_first=True)
+        self.encoder = nn.TransformerEncoder(layer, num_layers=2, enable_nested_tensor=False)
+        self.norm = nn.LayerNorm(64)
+        self.output = nn.Linear(64, 14)
+
+    def forward(self, events):
+        if events.ndim != 2 or events.shape[1] != self.k:
+            raise ValueError('Expected event windows with shape (N, k)')
+        # A real current event prevents fully masked rows and undefined attention.
+        if (events[:, -1] == 0).any():
+            raise ValueError('The last position must contain a real event')
+        padding_mask = events == 0
+        positions = torch.arange(self.k, device=events.device)
+        embedded = self.embedding(events) + self.positions(positions)
+        # Ignore PAD keys/values in every layer. No causal mask is needed: all
+        # input events are already observed, and only the last position predicts.
+        encoded = self.encoder(embedded, src_key_padding_mask=padding_mask)
+        return self.output(self.norm(encoded)[:, -1])
