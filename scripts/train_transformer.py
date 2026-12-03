@@ -96,8 +96,8 @@ def main():
     parser.add_argument('--max-epochs', type=int, default=15)
     parser.add_argument('--smoke', action='store_true', help='Subset, one epoch, separate outputs, no experiment row')
     args = parser.parse_args()
-    if args.k < 1 or not 1 <= args.max_epochs <= 15:
-        parser.error('k must be positive and max-epochs must be between 1 and 15')
+    if args.k < 1 or not 1 <= args.max_epochs <= 60:
+        parser.error('k must be positive and max-epochs must be between 1 and 60')
     start = time.perf_counter()
     random.seed(SEED)
     np.random.seed(SEED)
