@@ -6,11 +6,11 @@ Inputs are the current event and up to k-1 earlier events within the same machin
 
 Trainable parameters: GRU **16,894**; Transformer **70,862** (k=30).
 
-Settings: `{'k': 30, 'embedding': 64, 'heads': 4, 'feedforward': 128, 'layers': 2, 'dropout': 0.1, 'norm_first': True, 'batch_size': 1024, 'optimizer': 'AdamW', 'lr': 0.0005, 'weight_decay': 0.01, 'gradient_clip': 1.0, 'gru_parameters': 16894, 'transformer_parameters': 70862, 'seed': 2210, 'inner_fraction': 0.15, 'patience': 2, 'max_epochs': 15, 'epochs_used': 15, 'best_epoch': 15, 'device': 'mps', 'smoke': False}`. Best epoch: 15. Training loss averages batch losses while weights change; inner-validation loss uses the weights at the end of each epoch. Patience is 2 epochs.
+Settings: `{'k': 30, 'embedding': 64, 'heads': 4, 'feedforward': 128, 'layers': 2, 'dropout': 0.1, 'norm_first': True, 'batch_size': 1024, 'optimizer': 'AdamW', 'lr': 0.0005, 'weight_decay': 0.01, 'gradient_clip': 1.0, 'gru_parameters': 16894, 'transformer_parameters': 70862, 'seed': 2210, 'inner_fraction': 0.15, 'patience': 2, 'max_epochs': 50, 'epochs_used': 17, 'best_epoch': 15, 'device': 'mps', 'smoke': False}`. Best epoch: 15. Training loss averages batch losses while weights change; inner-validation loss uses the weights at the end of each epoch. Patience is 2 epochs.
 
 | Model | VAL-ALL loss | VAL-TESTLIKE loss | VAL-ALL accuracy | VAL-TESTLIKE accuracy |
 | --- | ---: | ---: | ---: | ---: |
-| Transformer k=30 | 1.532705 | 1.459070 | 0.502647 | 0.532823 |
+| Transformer k=30 | 1.532523 | 1.458740 | 0.502817 | 0.534545 |
 | GRU k=30 (full reference) | 1.522296 | 1.455821 | 0.505931 | 0.535502 |
 | Events-only trees k=30 | 1.585985 | 1.501982 | 0.493923 | — |
 
@@ -20,7 +20,7 @@ Tree and GRU scores are supplied full-validation references; smoke uses fewer ma
 
 Conclusion:
 
-The best inner-validation epoch was 15 of 15 on mps.<br>
-VAL-ALL loss is 1.532705, lower than the k=30 tree reference.<br>
-VAL-TESTLIKE loss is 1.459070; its accuracy is 0.532823.<br>
+The best inner-validation epoch was 15 of 17 on mps.<br>
+VAL-ALL loss is 1.532523, lower than the k=30 tree reference.<br>
+VAL-TESTLIKE loss is 1.458740; its accuracy is 0.534545.<br>
 Selection used only inner validation; main validation was scored after restoring best weights.
