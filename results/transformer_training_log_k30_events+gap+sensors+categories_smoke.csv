@@ -1,0 +1,2 @@
+epoch,inner_train_loss,inner_val_loss,seconds,device
+1,2.0641115699892003,1.862315058182229,8.371428542071953,cpu

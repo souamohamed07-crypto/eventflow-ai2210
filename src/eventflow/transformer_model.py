@@ -1,10 +1,10 @@
-"""Small event-only Transformer trained from scratch."""
+"""Small Transformer with optional per-step numeric values and categories."""
 import torch
 from torch import nn
 
 
 class EventTransformer(nn.Module):
-    def __init__(self, k=30):
+    def __init__(self, k=30, numeric_dim=0, category_sizes=()):
         super().__init__()
         if k < 1:
             raise ValueError('k must be positive')
@@ -20,7 +20,12 @@ class EventTransformer(nn.Module):
         self.norm = nn.LayerNorm(64)
         self.output = nn.Linear(64, 14)
 
-    def forward(self, events):
+        self.categories = nn.ModuleList([nn.Embedding(size, 4, padding_idx=0)
+                                         for size in category_sizes])
+        extra_dim = numeric_dim + 4 * len(category_sizes)
+        self.step_projection = nn.Linear(extra_dim, 64) if extra_dim else None
+
+    def forward(self, events, numeric=None, categorical=None):
         if events.ndim != 2 or events.shape[1] != self.k:
             raise ValueError('Expected event windows with shape (N, k)')
         # A real current event prevents fully masked rows and undefined attention.
@@ -29,6 +34,13 @@ class EventTransformer(nn.Module):
         padding_mask = events == 0
         positions = torch.arange(self.k, device=events.device)
         embedded = self.embedding(events) + self.positions(positions)
+        if self.step_projection is not None:
+            parts = [numeric] if numeric is not None else []
+            for i, embedding in enumerate(self.categories):
+                parts.append(embedding(categorical[:, :, i]))
+            extra = self.step_projection(torch.cat(parts, dim=-1))
+            # Remove the projection bias at PAD positions too.
+            embedded = embedded + extra.masked_fill(padding_mask.unsqueeze(-1), 0)
         # Ignore PAD keys/values in every layer. No causal mask is needed: all
         # input events are already observed, and only the last position predicts.
         encoded = self.encoder(embedded, src_key_padding_mask=padding_mask)

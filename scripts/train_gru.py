@@ -1,4 +1,4 @@
-"""Train an event-only GRU with a machine-level inner stopping split."""
+"""Train a GRU with selectable per-step inputs with a machine-level inner stopping split."""
 import argparse
 import random
 from pathlib import Path
@@ -17,6 +17,7 @@ from baselines import append_run
 from eventflow.data import CLASSES, ROOT, accuracy, load_events, loss, next_event_examples
 from eventflow.gru_model import EventGRU
 from eventflow.sequences import sequence_examples
+from eventflow.step_features import StepFeatures, parse_inputs
 from eventflow.split import SEED, load_or_create_splits, testlike_examples
 
 
@@ -36,11 +37,16 @@ def inner_split(train_ids):
     return groups
 
 
-def make_loader(examples, k, shuffle=False):
+def make_loader(examples, k, shuffle=False, step_features=None):
     windows, targets = sequence_examples(examples, k)
     if len(targets) == 0:
         raise ValueError('Each split must contain next-event examples')
-    dataset = TensorDataset(torch.from_numpy(windows), torch.from_numpy(targets))
+    tensors = [torch.from_numpy(windows)]
+    if step_features is not None:
+        numeric, categorical = step_features.transform(examples, k)
+        tensors.extend((torch.from_numpy(numeric), torch.from_numpy(categorical)))
+    tensors.append(torch.from_numpy(targets))
+    dataset = TensorDataset(*tensors)
     return DataLoader(dataset, batch_size=1024, shuffle=shuffle)
 
 
@@ -51,11 +57,12 @@ def epoch_loss(model, loader, device, optimizer=None):
     total = 0.0
     count = 0
     with torch.set_grad_enabled(optimizer is not None):
-        for windows, targets in loader:
-            windows, targets = windows.to(device), targets.to(device)
+        for *inputs, targets in loader:
+            inputs = [values.to(device) for values in inputs]
+            targets = targets.to(device)
             if optimizer is not None:
                 optimizer.zero_grad()  # Clear the previous batch's gradients.
-            batch_loss = criterion(model(windows), targets)
+            batch_loss = criterion(model(*inputs), targets)
             if optimizer is not None:
                 batch_loss.backward()  # Backpropagate through linear, GRU and embedding.
                 optimizer.step()  # Adam uses these gradients to update the weights.
@@ -68,8 +75,9 @@ def predict(model, loader, device):
     model.eval()
     probabilities = []
     with torch.no_grad():
-        for windows, _ in loader:
-            probabilities.append(model(windows.to(device)).softmax(dim=1).cpu().numpy())
+        for *inputs, _ in loader:
+            inputs = [values.to(device) for values in inputs]
+            probabilities.append(model(*inputs).softmax(dim=1).cpu().numpy())
     return np.concatenate(probabilities)
 
 
@@ -90,13 +98,13 @@ def write_report(k, suffix, device, history, best_epoch, scores, accuracies, set
     fig.tight_layout()
     fig.savefig(directory / figure_name, dpi=150)
     plt.close(fig)
-    label = 'SMOKE subset (pipeline check only)' if suffix else 'Full TRAIN inner split'
+    label = 'SMOKE subset (pipeline check only)' if settings['smoke'] else 'Full TRAIN inner split'
     comparison = 'lower' if scores[0] < 1.585985 else 'higher'
     conclusion = [
         f'The best inner-validation epoch was {best_epoch} of {len(history)} on {device}.',
         f'VAL-ALL loss is {scores[0]:.6f}, {comparison} than the k=30 tree reference.',
         f'VAL-TESTLIKE loss is {scores[1]:.6f}; its accuracy is {accuracies[1]:.6f}.',
-        ('This smoke subset checks execution only; it cannot establish model quality.' if suffix else
+        ('This smoke subset checks execution only; it cannot establish model quality.' if settings['smoke'] else
          'Selection used only inner validation; main validation was scored after restoring best weights.'),
     ]
     report = (
@@ -105,7 +113,7 @@ def write_report(k, suffix, device, history, best_epoch, scores, accuracies, set
         'left-padded with zero. Class IDs follow the fixed CLASSES order. '
         'The inner holdout is 15% of TRAIN machines (seed 2210); main validation is excluded '
         'from training and stopping. No test data is read.\n\n'
-        f'Settings: `{settings}`. Best epoch: {best_epoch}. '
+        f'Inputs: `{settings["inputs"]}`. Settings: `{settings}`. Best epoch: {best_epoch}. '
         'Training loss averages batch losses while weights change; inner-validation loss '
         'uses the weights at the end of each epoch. Patience is 2 epochs.\n\n'
         '| Model | VAL-ALL loss | VAL-TESTLIKE loss | VAL-ALL accuracy | VAL-TESTLIKE accuracy |\n'
@@ -121,12 +129,18 @@ def write_report(k, suffix, device, history, best_epoch, scores, accuracies, set
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--inputs', default='events', help='Comma list: events, gap, sensors, categories')
     parser.add_argument('--k', type=int, default=30)
     parser.add_argument('--max-epochs', type=int, default=15)
-    parser.add_argument('--smoke', action='store_true', help='Subset, one epoch, separate outputs, no experiment row')
+    parser.add_argument('--smoke', action='store_true', help='Subset, one epoch, separate outputs, logged as smoke')
     args = parser.parse_args()
     if args.k < 1 or not 1 <= args.max_epochs <= 60:
         parser.error('k must be positive and max-epochs must be between 1 and 60')
+    try:
+        inputs = parse_inputs(args.inputs)
+    except ValueError as error:
+        parser.error(str(error))
+    input_name = '+'.join(inputs)
     start = time.perf_counter()
     random.seed(SEED)
     np.random.seed(SEED)
@@ -141,7 +155,7 @@ def main():
     events = load_events('train')
     train_ids, val_ids, cuts = load_or_create_splits(events, None)
     fit_ids, inner_ids = inner_split(train_ids)
-    suffix = '_smoke' if args.smoke else ''
+    suffix = f'_{input_name}' + ('_smoke' if args.smoke else '')
     max_epochs = 1 if args.smoke else args.max_epochs
     if args.smoke:
         rng = np.random.default_rng(SEED)
@@ -151,16 +165,25 @@ def main():
         events = events[events.sequence_id.isin(fit_ids + inner_ids + val_ids)]
     for name, ids in (('train', fit_ids), ('inner_val', inner_ids)):
         pd.DataFrame({'sequence_id': ids}).to_csv(
-            ROOT / 'splits' / f'gru_{name}_ids{suffix}.csv', index=False)
+            ROOT / 'splits' / (f'gru_{name}_ids' + ('_smoke.csv' if args.smoke else '.csv')), index=False)
     examples = next_event_examples(events)
     train = examples[examples.sequence_id.isin(fit_ids)]
     inner_val = examples[examples.sequence_id.isin(inner_ids)]
     val = examples[examples.sequence_id.isin(val_ids)]
-    train_loader = make_loader(train, args.k, shuffle=True)
-    inner_loader = make_loader(inner_val, args.k)
+    step_features = None
+    model_options = {}
+    if inputs != ('events',):
+        # Fit all learned preprocessing on inner-train machines only.
+        step_features = StepFeatures(inputs).fit(events[events.sequence_id.isin(fit_ids)])
+        model_options = dict(numeric_dim=len(step_features.numeric_columns),
+                             category_sizes=step_features.category_sizes)
+    train_loader = make_loader(train, args.k, shuffle=True, step_features=step_features)
+    inner_loader = make_loader(inner_val, args.k, step_features=step_features)
     print(f'Machines: train={len(fit_ids)}, inner-val={len(inner_ids)}, val={len(val_ids)}; '
           f'examples: train={len(train)}, inner-val={len(inner_val)}, val={len(val)}', flush=True)
-    model = EventGRU().to(device)
+    model = EventGRU(**model_options).to(device)
+    parameters = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    print(f'Trainable parameters: GRU={parameters}', flush=True)
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
     best_loss = float('inf')
     stale = 0
@@ -187,24 +210,26 @@ def main():
         if stale >= 2:
             break
     model.load_state_dict(best_weights)
-    settings = dict(k=args.k, embedding=16, hidden=64, layers=1, batch_size=1024,
+    settings = dict(parameters=parameters, inputs=input_name, model_options=model_options, k=args.k, embedding=16, hidden=64, layers=1, batch_size=1024,
                     optimizer='Adam', lr=1e-3, seed=SEED, inner_fraction=.15,
                     patience=2, max_epochs=max_epochs, epochs_used=len(rows),
                     best_epoch=best_epoch, device=str(device), smoke=args.smoke)
     model_dir = ROOT / 'models'
     model_dir.mkdir(exist_ok=True)
-    torch.save(dict(state_dict=best_weights, classes=list(CLASSES), settings=settings),
+    torch.save(dict(state_dict=best_weights, classes=list(CLASSES), settings=settings,
+                    preprocessing=step_features.state_dict() if step_features is not None else None),
                model_dir / f'gru_k{args.k}{suffix}.pt')
-    probabilities = predict(model, make_loader(val, args.k), device)
+    probabilities = predict(model, make_loader(val, args.k, step_features=step_features), device)
     # Select cut rows only after building histories: every selected window is prefix-only.
     indexed = val.assign(window_row=np.arange(len(val)))
     testlike = testlike_examples(indexed, cuts[cuts.sequence_id.isin(val_ids)])
     prefix_probabilities = probabilities[testlike.window_row.to_numpy(dtype=int)]
     scores = (loss(val.target, probabilities), loss(testlike.target, prefix_probabilities))
     accuracies = (accuracy(val.target, probabilities), accuracy(testlike.target, prefix_probabilities))
-    if not args.smoke:
-        append_run('gru', f'last {args.k} events', str(settings), scores, accuracies=accuracies,
-                   notes='B-009; inner-machine early stopping; best weights; no test evaluation')
+    append_run('gru', f'last {args.k} events; inputs={input_name}', str(settings),
+               scores, accuracies=accuracies,
+               notes='B-011; inner-machine early stopping; no test evaluation' +
+                     ('; SMOKE pipeline check only' if args.smoke else ''))
     write_report(args.k, suffix, device, pd.DataFrame(rows), best_epoch, scores, accuracies, settings)
     print(f'Best epoch: {best_epoch}; VAL-ALL loss={scores[0]:.6f}, accuracy={accuracies[0]:.6f}; '
           f'VAL-TESTLIKE loss={scores[1]:.6f}, accuracy={accuracies[1]:.6f}', flush=True)
