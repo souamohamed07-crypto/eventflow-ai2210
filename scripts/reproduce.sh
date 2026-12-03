@@ -31,13 +31,14 @@ for inputs in gap gap,sensors gap,sensors,categories; do
     "$python" scripts/train_transformer.py --k 30 --max-epochs 50 --inputs "$inputs"
 done
 
-# B-012 tuning. About 90–120 min in sequence, depending on early stopping.
+# B-012 tuning. About 105–135 min in sequence, depending on early stopping.
 "$python" scripts/train_gru.py --k 30 --max-epochs 50 --inputs gap,sensors,categories --hidden 128
 "$python" scripts/train_gru.py --k 30 --max-epochs 50 --inputs gap,sensors,categories --layers 2 --dropout 0.1
 "$python" scripts/train_gru.py --k 30 --max-epochs 50 --inputs gap,sensors,categories --lr 2e-3
 "$python" scripts/train_transformer.py --k 30 --max-epochs 50 --inputs gap,sensors,categories --lr 1e-3
 "$python" scripts/train_transformer.py --k 30 --max-epochs 50 --inputs gap,sensors,categories --dropout 0.0
 "$python" scripts/train_transformer.py --k 30 --max-epochs 50 --inputs gap,sensors,categories --d-model 128 --ff 256
+"$python" scripts/train_transformer.py --k 30 --max-epochs 50 --inputs gap,sensors,categories --d-model 128 --ff 256 --lr 1e-3
 
 # CPU, about 1–5 min. Run the studies with the matching generated checkpoints.
 "$python" scripts/generation_study.py --checkpoint models/gru_k30_events_ep50.pt
