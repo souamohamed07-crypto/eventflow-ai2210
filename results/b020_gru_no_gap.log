@@ -1,0 +1,33 @@
+Device: mps
+Machines: train=4420, inner-val=780, val=1300; examples: train=812756, inner-val=143866, val=240841
+Trainable parameters: GRU=24106
+Epoch 1: inner-train=1.658197, inner-val loss=1.584744, time=30.02s
+Epoch 2: inner-train=1.566336, inner-val loss=1.558532, time=29.59s
+Epoch 3: inner-train=1.546105, inner-val loss=1.544759, time=29.58s
+Epoch 4: inner-train=1.534108, inner-val loss=1.535412, time=29.52s
+Epoch 5: inner-train=1.525995, inner-val loss=1.531953, time=29.41s
+Epoch 6: inner-train=1.520058, inner-val loss=1.524497, time=29.57s
+Epoch 7: inner-train=1.515334, inner-val loss=1.522510, time=29.45s
+Epoch 8: inner-train=1.511428, inner-val loss=1.521040, time=29.43s
+Epoch 9: inner-train=1.508313, inner-val loss=1.518450, time=29.56s
+Epoch 10: inner-train=1.505168, inner-val loss=1.514517, time=29.52s
+Epoch 11: inner-train=1.502755, inner-val loss=1.513336, time=29.38s
+Epoch 12: inner-train=1.500296, inner-val loss=1.510659, time=29.45s
+Epoch 13: inner-train=1.498407, inner-val loss=1.508910, time=28.24s
+Epoch 14: inner-train=1.496287, inner-val loss=1.507989, time=28.27s
+Epoch 15: inner-train=1.494852, inner-val loss=1.507721, time=28.25s
+Epoch 16: inner-train=1.493233, inner-val loss=1.505735, time=28.19s
+Epoch 17: inner-train=1.491910, inner-val loss=1.505562, time=28.31s
+Epoch 18: inner-train=1.490423, inner-val loss=1.505856, time=28.29s
+Epoch 19: inner-train=1.488964, inner-val loss=1.503978, time=28.15s
+Epoch 20: inner-train=1.488028, inner-val loss=1.503359, time=28.24s
+Epoch 21: inner-train=1.486888, inner-val loss=1.503758, time=28.27s
+Epoch 22: inner-train=1.486015, inner-val loss=1.501812, time=28.17s
+Epoch 23: inner-train=1.484886, inner-val loss=1.501111, time=28.33s
+Epoch 24: inner-train=1.484234, inner-val loss=1.500980, time=28.28s
+Epoch 25: inner-train=1.483433, inner-val loss=1.500596, time=28.14s
+Epoch 26: inner-train=1.482752, inner-val loss=1.500281, time=28.32s
+Epoch 27: inner-train=1.481887, inner-val loss=1.500379, time=28.33s
+Epoch 28: inner-train=1.481434, inner-val loss=1.501420, time=28.14s
+Best epoch: 26; VAL-ALL loss=1.501893, accuracy=0.511998; VAL-TESTLIKE loss=1.430824, accuracy=0.542392
+Runtime: 815.97s; smoke=False
