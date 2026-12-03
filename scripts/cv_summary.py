@@ -5,7 +5,7 @@ import pandas as pd
 from analyze_predictions import markdown_table
 from baselines import append_run
 from eventflow.cv import FOLD_COUNT, METRIC_FIELDS, metrics
-from eventflow.data import ROOT
+from eventflow.data import CLASSES, ROOT
 from eventflow.predict import validate_predictions
 
 MODELS = ('gru', 'transformer', 'trees', 'ensemble')
@@ -53,6 +53,28 @@ def ranking_lines(rows):
     ]
 
 
+def fold_zero_context(rows, directory):
+    folds = pd.read_csv(ROOT / 'splits' / 'cv5_folds.csv')
+    exploratory = pd.read_csv(ROOT / 'splits' / 'val_ids.csv')
+    reuse = set(folds.loc[folds.fold == 0, 'sequence_id']) == set(exploratory.sequence_id)
+    context = ['Fold 0 uses the same held-out machines as exploratory validation.'] if reuse else []
+    deltas = []
+    for family in MODELS[:3]:
+        scores = rows.loc[rows.model == family].set_index('fold').val_testlike_loss
+        deltas.append(scores.drop(0).mean() - scores.loc[0])
+    if min(deltas) > 0.03:
+        context.append(f'Fold 0 test-like loss was {min(deltas):.3f}–{max(deltas):.3f} lower than the mean '
+                       'of folds 1–4 for the three standalone models.')
+        recovery = CLASSES.index('RECOVERY')
+        shares = []
+        for fold in range(FOLD_COUNT):
+            with np.load(directory / f'gru_fold{fold}.npz', allow_pickle=False) as bundle:
+                shares.append(float(np.mean(bundle['targets'][bundle['prefix_rows']] == recovery)))
+        context.append(f'RECOVERY made up {shares[0]:.3%} of fold 0 test-like targets and '
+                       f'{min(shares[1:]):.3%}–{max(shares[1:]):.3%} in folds 1–4.')
+    return ' '.join(context)
+
+
 def main():
     raw = pd.read_csv(ROOT / 'results' / 'cv5_folds.csv')
     expected = {(model, fold) for model in MODELS[:3] for fold in range(FOLD_COUNT)}
@@ -72,6 +94,7 @@ def main():
             details.append((row.fold, model, best, f'{row.val_all_loss:.6f}',
                             f'{row.val_testlike_loss:.6f}', f'{row.val_all_accuracy:.3%}',
                             f'{row.val_testlike_accuracy:.3%}'))
+    context = fold_zero_context(all_rows, directory)
     report = [
         '# Machine-grouped five-fold comparison', '',
         'All 6,500 training machines were assigned once to five shuffled folds (seed 2210). '
@@ -82,6 +105,7 @@ def main():
         markdown_table(['Model', *SCORE_LABELS], summary), '',
         '## Per-fold results', '',
         markdown_table(['Fold', 'Model', 'Best epoch', *SCORE_LABELS], details), '',
+        *([context, ''] if context else []),
         '## Conclusion', '',
         *[f'- {line}' for line in ranking_lines(all_rows)], '',
     ]
