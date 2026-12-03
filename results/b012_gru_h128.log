@@ -1,0 +1,19 @@
+Device: mps
+Machines: train=4420, inner-val=780, val=1300; examples: train=812756, inner-val=143866, val=240841
+Trainable parameters: GRU=72810
+Epoch 1: inner-train=1.621228, inner-val loss=1.566639, time=33.78s
+Epoch 2: inner-train=1.542331, inner-val loss=1.532740, time=31.67s
+Epoch 3: inner-train=1.517449, inner-val loss=1.519294, time=32.92s
+Epoch 4: inner-train=1.502983, inner-val loss=1.506069, time=31.37s
+Epoch 5: inner-train=1.492250, inner-val loss=1.499212, time=31.27s
+Epoch 6: inner-train=1.483945, inner-val loss=1.494353, time=30.90s
+Epoch 7: inner-train=1.477320, inner-val loss=1.491384, time=32.55s
+Epoch 8: inner-train=1.471244, inner-val loss=1.490969, time=34.24s
+Epoch 9: inner-train=1.466297, inner-val loss=1.484710, time=33.86s
+Epoch 10: inner-train=1.462171, inner-val loss=1.484342, time=35.02s
+Epoch 11: inner-train=1.458818, inner-val loss=1.485303, time=33.45s
+Epoch 12: inner-train=1.455353, inner-val loss=1.483679, time=32.44s
+Epoch 13: inner-train=1.452953, inner-val loss=1.485002, time=32.09s
+Epoch 14: inner-train=1.450404, inner-val loss=1.486568, time=39.91s
+Best epoch: 12; VAL-ALL loss=1.485168, accuracy=0.514875; VAL-TESTLIKE loss=1.412638, accuracy=0.541818
+Runtime: 478.99s; smoke=False
