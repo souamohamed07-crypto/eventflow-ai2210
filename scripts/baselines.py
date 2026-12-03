@@ -1,4 +1,5 @@
 """Run three reference models, select smoothing on VAL-ALL, then evaluate once."""
+import argparse
 import csv
 from datetime import datetime, timezone
 from pathlib import Path
@@ -78,9 +79,18 @@ def append_run(model, features, settings, scores, test_score='', notes='',
         writer.writerow(row)
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--validation-only', action='store_true',
+                        help='Reuse saved splits without reading either test CSV')
+    args = parser.parse_args(argv)
     start = time.perf_counter()
-    events, test = load_events(), load_events('test')
+    events = load_events()
+    if args.validation_only:
+        for name in ('train_ids.csv', 'val_ids.csv', 'testlike_cuts.csv'):
+            if not (ROOT / 'splits' / name).exists():
+                parser.error('Restore the saved validation split and prefix cuts')
+    test = None if args.validation_only else load_events('test')
     train_ids, val_ids, cuts = load_or_create_splits(events, test)
     examples = next_event_examples(events)
     train = examples[examples.sequence_id.isin(train_ids)]
@@ -107,6 +117,19 @@ def main():
         append_run(name, 'previous event' if name == 'transition' else
                    ('none' if name == 'uniform' else 'template current row'),
                    settings[name], scores, notes='Local validation; preprocessing fitted on train only')
+    if args.validation_only:
+        table = pd.DataFrame.from_dict(validation, orient='index',
+                                       columns=['VAL-ALL', 'VAL-TESTLIKE'])
+        table.index.name = 'Model'
+        print(table.to_string(float_format=lambda number: f'{number:.6f}'), flush=True)
+        rows = ['| Model | VAL-ALL | VAL-TESTLIKE |', '| --- | ---: | ---: |']
+        rows += [f'| {name} | {a:.6f} | {b:.6f} |' for name, (a, b) in validation.items()]
+        elapsed = time.perf_counter() - start
+        report = '# Baseline results\n\n' + '\n'.join(rows)
+        report += f'\n\nSaved machine split. Test results are TBD. Runtime: {elapsed:.2f} seconds.\n'
+        (ROOT / 'reports' / 'baseline_summary.md').write_text(report)
+        return
+
     # Selection is complete before accessing held-out labels or final scores.
     transition.fit(examples)
     model = logistic(examples).fit(examples, examples.target)

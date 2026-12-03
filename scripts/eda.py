@@ -1,4 +1,5 @@
 """Regenerate a numeric EDA report; figures are supplementary only."""
+import argparse
 from pathlib import Path
 import sys
 import time
@@ -34,9 +35,18 @@ def entropy(prob):
     return float(-(positive * np.log(positive)).sum())
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--validation-only', action='store_true',
+                        help='Describe training data and saved cuts without reading either test CSV')
+    args = parser.parse_args(argv)
     start = time.perf_counter()
-    train, test = load_events(), load_events('test')
+    train = load_events()
+    if args.validation_only:
+        for name in ('train_ids.csv', 'val_ids.csv', 'testlike_cuts.csv'):
+            if not (ROOT / 'splits' / name).exists():
+                parser.error('Restore the saved validation split and prefix cuts')
+    test = None if args.validation_only else load_events('test')
     train_ids, val_ids, cuts = load_or_create_splits(train, test)
     examples = next_event_examples(train)
     report = ['# EventFlow exploratory summary',
@@ -45,25 +55,31 @@ def main():
               'Training aggregates below describe the full training CSV; baseline preprocessing is fitted only on its training split. '
               'Entropies use natural logarithms (nats); correlations use pairwise complete observations.']
 
+    if args.validation_only:
+        report[1] = ('Descriptive analysis of the training CSV and saved validation cuts. '
+                     'Entropies use natural logarithms and correlations use pairwise complete observations.')
+
     def section(title, text):
         report.extend(['## ' + title, text])
 
+    test_shape = (f'Test: {test.shape[0]:,} rows × {test.shape[1]} columns; '
+                  f'{test.sequence_id.nunique():,} sequences. ') if test is not None else ''
     section('Shapes and validation',
             f'Train: {train.shape[0]:,} rows × {train.shape[1]} columns; '
-            f'{train.sequence_id.nunique():,} sequences. Test: {test.shape[0]:,} rows × '
-            f'{test.shape[1]} columns; {test.sequence_id.nunique():,} sequences. '
+            f'{train.sequence_id.nunique():,} sequences. ' + test_shape +
             f'Next-event training examples: {len(examples):,}. Split: {len(train_ids)} train / '
             f'{len(val_ids)} validation sequences; {len(cuts)} test-like cuts (3–5 distinct cuts per sequence). '
             'Each cut stores a prefix row count; its target is the next row. Sampling uses the empirical test-length '
             'distribution conditioned on a following training event existing; duplicate sampled lengths are redrawn.')
     train_lengths = train.groupby('sequence_id').size()
-    test_lengths = test.groupby('sequence_id').size()
+    prefix_lengths = test.groupby('sequence_id').size() if test is not None else cuts.prefix_length
+    prefix_label = 'test_prefix' if test is not None else 'saved_validation_prefix'
     section('Sequence lengths', table(pd.DataFrame({
         'train_complete': train_lengths.describe(percentiles=[.05, .25, .5, .75, .95]),
-        'test_prefix': test_lengths.describe(percentiles=[.05, .25, .5, .75, .95])})))
+        prefix_label: prefix_lengths.describe(percentiles=[.05, .25, .5, .75, .95])})))
     fig, ax = plt.subplots()
     ax.hist(train_lengths, bins=30, alpha=.6, label='train complete')
-    ax.hist(test_lengths, bins=30, alpha=.6, label='test prefix')
+    ax.hist(prefix_lengths, bins=30, alpha=.6, label=prefix_label.replace('_', ' '))
     ax.set(xlabel='Observed events per sequence', ylabel='Sequence count')
     ax.legend()
     fig.tight_layout()
@@ -121,9 +137,10 @@ def main():
         'max_unique_per_sequence': unique.max()})))
     categories = ['event_type', 'subsystem', 'severity', 'shift_code', 'operator_group',
                   'device_family', 'firmware_channel']
-    section('Categorical cardinalities', table(pd.DataFrame({
-        'train_unique': train[categories].nunique(dropna=False),
-        'test_unique': test[categories].nunique(dropna=False)})))
+    cardinalities = {'train_unique': train[categories].nunique(dropna=False)}
+    if test is not None:
+        cardinalities['test_unique'] = test[categories].nunique(dropna=False)
+    section('Categorical cardinalities', table(pd.DataFrame(cardinalities)))
     mapping = train.groupby('event_type').subsystem.agg(['nunique', 'first'])
     section('Event type and subsystem', table(mapping) +
             f'\n\nSubsystem is determined by event_type in training: {bool((mapping["nunique"] == 1).all())}.')
@@ -150,7 +167,8 @@ def main():
             'This measures association, not causation. The gap leading into the unknown next event is unavailable '
             'at prediction time and must never be used as an input.')
     checks = []
-    for name, frame in [('train', train), ('test', test)]:
+    datasets = [('train', train)] if test is None else [('train', train), ('test', test)]
+    for name, frame in datasets:
         # Check source file order too: sorting in load_events must not hide disorder.
         from eventflow.data import data_dir
         raw = pd.read_csv(data_dir() / f'eventflow_{name}.csv',
@@ -180,9 +198,10 @@ def main():
             'Telemetry channels show little linear redundancy or linear association with other readings; '
             'this does not rule out nonlinear or history-dependent information.')
     # The sole label reader also serves the required final descriptive label summary.
-    _, test_frequency = evaluate_on_test()
-    section('Final descriptive test-label frequencies', table(pd.DataFrame({
-        'count': test_frequency, 'fraction': test_frequency / test_frequency.sum()})))
+    if not args.validation_only:
+        _, test_frequency = evaluate_on_test()
+        section('Final descriptive test-label frequencies', table(pd.DataFrame({
+            'count': test_frequency, 'fraction': test_frequency / test_frequency.sum()})))
     section('Observations worth checking in future modelling',
             f'The strongest sensor association is {strongest.index[0]} (r={strongest.iloc[0]:.4f}). '
             f'The largest next-class mean separation is {ranges.idxmax()} ({ranges.max():.4f} overall standard deviations). '
@@ -200,8 +219,9 @@ def main():
     elapsed = time.perf_counter() - start
     report.append(f'Runtime: {elapsed:.2f} seconds.')
     (ROOT / 'reports/eda_summary.md').write_text('\n\n'.join(report) + '\n')
+    scope = 'saved validation cuts' if args.validation_only else 'final test-label frequency summary only'
     append_run('eda', 'training descriptive statistics', 'seed=2210; no model', ('', ''),
-               notes=f'EDA regenerated; final test-label frequency summary only; runtime={elapsed:.2f}s')
+               notes=f'EDA regenerated; {scope}; runtime={elapsed:.2f}s')
     print(f'Report: reports/eda_summary.md; runtime {elapsed:.2f} seconds')
 
 

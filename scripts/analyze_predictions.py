@@ -160,6 +160,8 @@ def read_ids(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tree-inner-ids', type=Path, required=True)
+    parser.add_argument('--gru-checkpoint', type=Path, default=CHECKPOINTS['gru'])
+    parser.add_argument('--transformer-checkpoint', type=Path, default=CHECKPOINTS['transformer'])
     args = parser.parse_args()
     torch.set_num_threads(4)
     splits_dir = ROOT / 'splits'
@@ -176,7 +178,8 @@ def main():
     examples = next_event_examples(selected)
     cuts = pd.read_csv(splits_dir / 'testlike_cuts.csv')
     splits, cut_rows = comparison_splits(examples, inner_ids, val_ids, cuts)
-    predictions, targets = write_predictions(ROOT / 'predictions', CHECKPOINTS, splits, cut_rows)
+    checkpoints = {'gru': args.gru_checkpoint, 'transformer': args.transformer_checkpoint}
+    predictions, targets = write_predictions(ROOT / 'predictions', checkpoints, splits, cut_rows)
     gru, transformer = predictions['gru'], predictions['transformer']
     reports = ROOT / 'reports'
     error_analysis(gru['val_all'], targets['val_all'], splits['val_all'], reports / 'error_analysis.md')

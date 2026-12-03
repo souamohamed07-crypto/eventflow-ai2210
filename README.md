@@ -1,49 +1,56 @@
 # EventFlow
 
-AI2210 group project: predict the next machine event as probabilities over 14 classes. The metric is multiclass log loss (lower is better). B-001 provides data loading, EDA, reproducible validation and three reference baselines. No external data or pretrained models are used.
+AI2210 Deep Learning group project. Predict the next machine event as probabilities over 14 event classes, using the machine's observed history. The primary metric is multiclass log loss.
 
 ## Setup
 
-```sh
-uv venv --python 3.13 .venv && uv pip install -r requirements.txt
-```
-
-The supplied environment already exists; the B-001 verification used it without installation or network access. Python 3.13 is explicitly required by this brief, superseding the older Python 3.12 instruction in AGENTS.md.
-
-Keep the original CSVs in git-ignored `data/`, or set `EVENTFLOW_DATA_DIR` to their directory. Never modify the data or course notebook. No parquet cache is needed for these scripts.
-
-## Run
-
-From the project root:
+Create the project environment with Python 3.13 and the pinned requirements.
 
 ```sh
-.venv/bin/python scripts/eda.py
-.venv/bin/python scripts/baselines.py
-.venv/bin/python -m pytest -q
+uv venv --python 3.13 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
 ```
 
-EDA regenerates [the numeric report](reports/eda_summary.md) and two supplementary figures in `reports/figures/`. Baselines regenerate [their summary](reports/baseline_summary.md). Both scripts append to `results/experiments.csv`; existing experiment rows are preserved. Smoothing candidates are logged as validation experiments, with no test scores. Selected models have a local validation row and a separate final-check row, so validation results survive a failed final refit.
+Keep the original course CSVs in the git-ignored `data/` directory, or set `EVENTFLOW_DATA_DIR` to the directory that contains them. Validation reproduction uses `eventflow_train.csv` and the checked-in split files. Run `.venv/bin/python -m pytest -q` to verify the environment.
 
-The CSV loader sorts by sequence and event index. `src/eventflow/data.py` defines the one fixed alphabetical class order. Targets come from the next row within the same sequence; terminal rows are excluded. `evaluate_on_test` is the only function that reads test labels and aligns predictions to label-file sequence order. EDA calls it only for the explicitly required final label-frequency summary.
+## Reproduce the validation results
 
-## Validation
+Run from a dedicated worktree so the regenerated reports, checkpoints and appended experiment rows are easy to review.
 
-An 80/20 GroupShuffleSplit with seed 2210 assigns 5,200 training and 1,300 validation machines. The small files in `splits/` are intended for version control and reused on every run. VAL-ALL contains every position with an observed following event. VAL-TESTLIKE has 5,225 cuts, with 3–5 distinct cuts per validation sequence. Prefix lengths are sampled from the empirical test-length distribution, conditioned on leaving a following event. Duplicate lengths are redrawn. A prefix length is a row count; the prefix ends immediately before its target. Current-row baselines use its last observed row, while future history models can use the full prefix.
+```sh
+bash scripts/reproduce.sh
+```
 
-Only training machines fit local preprocessing and models. The transition model selects additive smoothing alpha on VAL-ALL from `[0.01, 0.1, 1, 10, 100]` (selected: 10). Logistic regression reproduces the template: six categorical columns with most-frequent imputation and one-hot encoding, all remaining numeric measurements including severity with median imputation and standard scaling, excluding identifiers, event index and timestamp; `max_iter=400`. Final transition and logistic fits use all training sequences only after selection is complete. Test results must not guide subsequent selection.
+The script runs EDA and baselines in validation-only mode, then regenerates the trees, deep-model experiments, generation study and analysis. It checks for the Mac GPU before deep training. The CPU commands and approximate runtimes are documented in the script. The final test section is commented out until approval.
 
-## Reference results
+The fixed 80/20 split (seed 2210) assigns whole machines to TRAIN or validation. VAL-ALL includes every position with an observed next event. VAL-TESTLIKE includes the stored prefix endpoints. Deep-model stopping, hyperparameter tuning, calibration and ensemble weighting use their designated inner validation machines.
 
-| Model | VAL-ALL | VAL-TESTLIKE | Final test | Course test reference |
-| --- | ---: | ---: | ---: | ---: |
-| Uniform | 2.639057 | 2.639057 | 2.639057 | ~2.64 |
-| Transition, alpha=10 | 1.838629 | 1.738609 | 1.807143 | ~1.81 |
-| Template logistic regression | 1.790722 | 1.695996 | 1.752499 | ~1.75 |
+## Validation results
 
-Both learned baselines are within 0.05 of the course references. VAL-TESTLIKE gives each machine 3–5 sampled positions instead of weighting every observed transition, so it measures a different distribution from VAL-ALL.
+Each row pairs the VAL-ALL and VAL-TESTLIKE results from the same run. The best individual model rows use the lowest recorded VAL-ALL for that model family. The ensemble weight was chosen on INNER-VAL.
 
-Verification runtimes are recorded in the generated reports. The supplied NumPy/scikit-learn/SciPy stack emits matrix-operation RuntimeWarnings and an unknown `iprint` solver-option warning. These remain visible: the runs complete, all probability tests require finite normalized values, and final scores reproduce the course references. No package or solver settings were changed to conceal the warnings. The initial pytest run also found an imported helper accidentally collected as a test; its import was namespaced, with assertions retained.
+<!-- Validation results -->
+| Model | Configuration | VAL-ALL | VAL-TESTLIKE |
+| --- | --- | ---: | ---: |
+| Uniform | Uniform over 14 events | 2.639 | 2.639 |
+| Transition table | Previous event, α=10 | 1.839 | 1.739 |
+| Template logistic regression | Current row | 1.791 | 1.696 |
+| Tuned trees | Last 30 events, time and current-row features | 1.526 | 1.448 |
+| GRU | events + gap + sensors + categories (k=30), hidden 64, layers 1, LR 0.001 | 1.481 | 1.404 |
+| Transformer | events + gap + sensors + categories (k=30), width 128, FF 256 | 1.489 | 1.423 |
+| GRU + Transformer | 60% GRU and 40% Transformer | 1.475 | 1.400 |
+<!-- End validation results -->
+
+Final test results are TBD.
+
+## Project layout
+
+- `src/eventflow/` contains data access, feature construction, models and diagnostics.
+- `scripts/` contains the experiment and reproduction entry points.
+- `splits/` contains the checked-in machine splits and validation prefix cuts.
+- `results/experiments.csv` records experiment settings and scores. `reports/` contains the write-ups and figures.
+- `models/`, `predictions/` and `data/` are git-ignored. `tests/` contains verification tests.
 
 ## AI use
 
-Claude (planning, review) and Codex (code) were used. To be completed by the team with specific contributions, checks, limitations and the team's own understanding of every line before the oral examination.
+Claude assisted with planning, experiment design decisions and review. Codex wrote code, ran experiments and verified outputs. The team trained the models from scratch, with no pretrained weights or external data.
